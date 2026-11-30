@@ -211,7 +211,7 @@ function Tile({ view, r, names, onView }: { view: WorkspaceView; r: RuleResult; 
   const values = () => Object.fromEntries(Object.entries(draft!).map(([k, v]) => [k, v === "" ? null : Number(v)]));
 
   return (
-    <div className={`tile ${manual.length ? "manual" : ""}`}>
+    <div id={`rule-${r.id}`} className={`tile ${manual.length ? "manual" : ""} ${r.check === "BLOCK" || r.error ? "err-row" : ""}`}>
       <div className="muted small">{r.title}</div>
       <div className="tile-value">
         <Outcome r={r} />

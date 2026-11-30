@@ -194,7 +194,7 @@ def test_upgrade_saves_new_led_rule_and_library_versions_and_keeps_user_edits(tm
         sets = conn.execute(sa.text("select version, content, reason from rule_set_versions order by id")).all()
         libs = conn.execute(sa.text("select version, content from product_library_versions order by id")).all()
     # v1.7：2026-11-21 缺省值（0019），算式不变；v1.8：去掉串接上限（0020），只换 F6 和 chain_max
-    assert [s.version for s in sets] == ["v1.5", "v1.6", "v1.7", "v1.8"] and "CR-10" in sets[1].reason
+    assert [s.version for s in sets][:4] == ["v1.5", "v1.6", "v1.7", "v1.8"] and "CR-10" in sets[1].reason
     assert "缺省值" in sets[2].reason and "串接上限" in sets[3].reason
     assert json.loads(sets[2].content)["rules"] == json.loads(sets[1].content)["rules"]
     last = json.loads(sets[3].content)
@@ -267,3 +267,50 @@ def test_upgrade_adds_the_projection_gain_default(tmp_path):
     assert json.loads(sets[0].content) == old and new["rules"] == old["rules"]
     assert [p for p in new["params"] if p["name"] != "default_surface_gain"] == old["params"]
     assert {p["name"]: p["value"] for p in new["params"]}["default_surface_gain"] == 1.0
+
+
+def test_upgrade_adds_combinable_cabinet_sizes(tmp_path):
+    """0022：在最新的 LED 规则集上另存一个新版本，只多一个「可组合箱体尺寸」参数，旧版本不改。"""
+    engine = make_engine(tmp_path / "avp.db")
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0021")
+    led_, _ = load_seed("LED")
+    old = copy.deepcopy(led_)
+    old["params"] = [p for p in old["params"] if p["name"] != "standard_cabinet_sizes"]
+    table = sa.table("rule_set_versions", sa.column("business_line"), sa.column("version"), sa.column("content", sa.JSON),
+                     sa.column("reason"), sa.column("created_at", sa.DateTime))
+    with engine.begin() as conn:
+        conn.execute(table.insert().values(business_line="LED", version="v1.10", content=old, reason="试用", created_at=sa.func.now()))
+    migrate(engine)
+    with engine.connect() as conn:
+        sets = conn.execute(sa.text("select version, content from rule_set_versions where business_line = 'LED' order by id")).all()
+    assert [s.version for s in sets] == ["v1.10", "v1.11"]
+    new = json.loads(sets[1].content)
+    assert json.loads(sets[0].content) == old and new["rules"] == old["rules"]
+    assert {p["name"]: p["value"] for p in new["params"]}["standard_cabinet_sizes"] == "640x480, 640x640, 320x480, 320x640"
+
+
+def test_mixed_cabinet_widths_drawing_and_error_focus(tmp_path):
+    """4800 × 2560：7 列 640 + 1 列 320，拼接图按真实列宽画、尺寸线写清楚；
+    控制器带不动（按行分网线，示例库 SC-4 不够）时，05 标出出问题的规则 F11（2026-11-30 Jimmy：不对的地方要 highlight）。"""
+    from conftest import count_grouping
+
+    with TestClient(create_app(tmp_path)) as c:
+        user = c.post("/api/users", json={"name": "Jimmy", "role": "PM"}).json()
+        c.post("/api/session", json={"user_id": user["id"]})
+        pid = c.post("/api/projects", json={"name": "Mixed", "client": "x"}).json()["id"]
+        prop = c.post(f"/api/projects/{pid}/proposals", json={"name": "Rows", "business_line": "LED"}).json()["id"]
+        v = c.put(f"/api/proposals/{prop}/inputs", json={"inputs": SAMPLE["input"]}).json()
+        assert v["flow"]["focus"]["rules"] == ["F11"], v["flow"]["focus"]
+        count_grouping(c.app)
+        prop = c.post(f"/api/projects/{pid}/proposals", json={"name": "LED", "business_line": "LED"}).json()["id"]
+        v = c.put(f"/api/proposals/{prop}/inputs", json={"inputs": SAMPLE["input"] | {"width_mm": 4800, "height_mm": 2560}}).json()
+        assert v["drawing"]["col_widths"] == [640] * 7 + [320] and len(v["drawing"]["cabinets"]) == 40
+        assert {c_["w"] for c_ in v["drawing"]["cabinets"] if c_["col"] == 8} == {320}
+        svg = c.get(f"/api/proposals/{prop}/drawing.svg").text
+        assert "4800 = 640 × 7 + 320 × 1" in svg
+        assert c.get(f"/api/proposals/{prop}/drawing.dxf").status_code == 200
+        assert v["flow"]["focus"] == {"fields": [], "rules": []}

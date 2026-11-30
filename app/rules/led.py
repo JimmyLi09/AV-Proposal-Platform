@@ -1,5 +1,6 @@
 """LED 业务线：尺寸吸附，以及步骤类规则（步骤写在代码里，只改参数）。"""
 import math
+import re
 from decimal import Decimal
 
 from ..i18n import text, tr
@@ -22,20 +23,68 @@ def size_choices(ctx: dict) -> dict:
     return choices
 
 
+def parse_sizes(text) -> list[list[Decimal]]:
+    """规则参数「可组合箱体尺寸」：'640x480, 640x640, 320x480'（x / × / * 都行）→ [[640, 480], ...]。"""
+    out = []
+    for part in re.split(r"[,，;；\s]+", str(text or "")):
+        if m := re.fullmatch(r"(\d+(?:\.\d+)?)\s*[x×X*]\s*(\d+(?:\.\d+)?)", part):
+            out.append([Decimal(m[1]), Decimal(m[2])])
+    return out
+
+
+def family(ctx: dict) -> tuple[list, set]:
+    """这个箱体能用的尺寸：产品库登记的在前（第一个是主尺寸），再加规则集里的公司标准尺寸
+    （2026-11-30 Jimmy：640×480、640×640、320×480、320×640 等可自由组合；模组整除的才加）。返回（尺寸, 加上去的）。"""
+    sizes = [[Decimal(str(w)), Decimal(str(h))] for w, h in ctx.get("cabinet_sizes_mm") or []]
+    mw, mh = ctx.get("module_w_mm"), ctx.get("module_h_mm")
+    added = set()
+    for w, h in parse_sizes(ctx.get("standard_cabinet_sizes")):
+        if [w, h] in sizes or not mw or not mh or w % Decimal(str(mw)) or h % Decimal(str(mh)):
+            continue
+        sizes.append([w, h])
+        added.add((w, h))
+    return sizes, added
+
+
+def _order(values: list) -> list:
+    """去重，第一个（主尺寸）在前，其余从大到小。"""
+    first, rest = values[0], sorted(set(values) - {values[0]}, reverse=True)
+    return [first, *rest]
+
+
+def grid(width: Decimal, height: Decimal, sizes: list) -> tuple[list, list] | None:
+    """宽按箱体宽组合成列、高按箱体高组合成行，主尺寸优先；每种用到的「列宽 × 行高」都要是能用的尺寸。
+    返回（[[列宽, 列数]...], [[行高, 行数]...]），拼不出返回 None。"""
+    if not sizes:
+        return None
+    widths = _order([w for w, _ in sizes])
+    cols = _stack(width, widths)
+    if cols is None:
+        return None
+    used_w = [w for w, n in zip(widths, cols) if n]
+    have = {(w, h) for w, h in sizes}
+    heights = [h for h in _order([h for _, h in sizes]) if all((w, h) in have for w in used_w)]
+    rows = _stack(height, heights)
+    if rows is None:
+        return None
+    return ([[w, n] for w, n in zip(widths, cols) if n], [[h, n] for h, n in zip(heights, rows) if n])
+
+
 def cabinet_choices(ctx: dict) -> dict:
     """2026-11-21：模组整除、但现有箱体拼不出（例：COB 600×337.5，屏高 1856.25 = 5.5 箱；F3 会阻断）时，
-    给箱体拼得出的两个最近尺寸（单屏用；多面屏照旧按面阻断）。"""
-    sizes = ctx.get("cabinet_sizes_mm")
-    if not sizes or len({w for w, _ in sizes}) != 1:
+    给箱体拼得出的两个最近尺寸（单屏用；多面屏照旧按面阻断）。2026-11-30：宽、高都可以用不同尺寸组合。"""
+    sizes, _ = family(ctx)
+    if not sizes:
         return {}
-    w = sizes[0][0]
-    fits = {"width_mm": lambda x: x % w == 0, "height_mm": lambda x: _stack(x, [h for _, h in sizes]) is not None}
+    widths = _order([w for w, _ in sizes])
+    fits = {"width_mm": lambda x: _stack(x, widths) is not None,
+            "height_mm": lambda x: grid(widths[0], x, sizes) is not None}
     choices = {}
     for dim, module in (("width_mm", "module_w_mm"), ("height_mm", "module_h_mm")):
         if dim not in ctx or module not in ctx or fits[dim](ctx[dim]):
             continue
         step, target = ctx[module], ctx[dim]
-        reach = int(max([w] + [h for _, h in sizes]) // step) + 1
+        reach = int(max([w for w, _ in sizes] + [h for _, h in sizes]) // step) + 1
         low = next((target - k * step for k in range(1, reach + 1) if target - k * step > 0 and fits[dim](target - k * step)), None)
         high = next((target + k * step for k in range(1, reach + 1) if fits[dim](target + k * step)), None)
         if opts := [x for x in (low, high) if x is not None]:
@@ -99,33 +148,40 @@ def _stack(height: Decimal, heights: list) -> list | None:
 
 
 def cabinet_layout(ctx: dict, catalog: dict) -> dict:
-    """F3：屏宽按箱体宽分列，每列按高度组合箱体，主尺寸（列表第一个）优先。"""
-    sizes = ctx["cabinet_sizes_mm"]
-    widths = {w for w, _ in sizes}
-    if len(widths) != 1:
-        return {"check": "BLOCK", "note": tr("V1 只支持同宽的箱体尺寸组合", "V1 supports only cabinet sizes of the same width")}
-    w = widths.pop()
-    if ctx["width_mm"] % w:
-        return {"check": "BLOCK", "note": tr(f"屏宽 {_n(ctx['width_mm'])} 不是箱体宽 {_n(w)} 的整数倍，现有箱体拼不出",
-                                             f"Width {_n(ctx['width_mm'])} is not a multiple of cabinet width {_n(w)}; "
-                                             "the cabinets cannot fill it")}
-    counts = _stack(ctx["height_mm"], [h for _, h in sizes])
-    if counts is None:
-        return {"check": "BLOCK", "note": tr(f"屏高 {_n(ctx['height_mm'])} 用现有箱体高度拼不出",
-                                             f"Height {_n(ctx['height_mm'])} cannot be made from the cabinet heights")}
-    cols = ctx["width_mm"] / w
-    used = [(c, h) for c, (_, h) in zip(counts, sizes) if c]
-    total = cols * sum(counts)
+    """F3：屏宽按箱体宽组合成列、屏高按箱体高组合成行，主尺寸（产品库第一个）优先；
+    2026-11-30：宽、高都可以混用不同尺寸，产品库没登记的公司标准尺寸也能用（写「待确定」）。"""
+    sizes, added = family(ctx)
+    layout = grid(ctx["width_mm"], ctx["height_mm"], sizes)
+    if layout is None:
+        widths = _order([w for w, _ in sizes])
+        names = tr("、", ", ").join(f"{_n(w)}×{_n(h)}" for w, h in sizes)
+        if _stack(ctx["width_mm"], widths) is None:
+            return {"check": "BLOCK", "focus": ["width_mm"],
+                    "note": tr(f"屏宽 {_n(ctx['width_mm'])} 用现有箱体宽拼不出（可用：{names}）",
+                               f"Width {_n(ctx['width_mm'])} cannot be made from the cabinet widths ({names})")}
+        return {"check": "BLOCK", "focus": ["height_mm"],
+                "note": tr(f"屏高 {_n(ctx['height_mm'])} 用现有箱体高拼不出（可用：{names}）",
+                           f"Height {_n(ctx['height_mm'])} cannot be made from the cabinet heights ({names})")}
+    cols, rows = layout
+    ncols = sum(n for _, n in cols)
+    used = [(w, h, Decimal(cn * rn)) for w, cn in cols for h, rn in rows]
+    total = sum(n for _, _, n in used)
     outputs = {
-        "cabinets": total,
-        "layout": " + ".join(f"{_n(cols * c)} x {_n(w)}x{_n(h)}" for c, h in used),
-        "cabinet_counts": [[w, h, cols * c] for c, h in used],
+        "cabinets": Decimal(total),
+        "layout": " + ".join(f"{_n(n)} x {_n(w)}x{_n(h)}" for w, h, n in used),
+        "cabinet_counts": [[w, h, Decimal(n)] for w, h, n in used],
+        "grid_cols": [[w, Decimal(n)] for w, n in cols],
+        "grid_rows": [[h, Decimal(n)] for h, n in rows],
     }
-    trace = (f"cols {_n(cols)} × {_n(w)} · rows " + " + ".join(f"{c} × {_n(h)}" for c, h in used)
-             + " → " + " + ".join(_n(cols * c) for c, _ in used))
+    trace = ("cols " + " + ".join(f"{n} × {_n(w)}" for w, n in cols) + " · rows " + " + ".join(f"{n} × {_n(h)}" for h, n in rows)
+             + " → " + " + ".join(_n(n) for _, _, n in used))
+    extra = [f"{_n(w)}×{_n(h)}" for w, h, _ in used if (w, h) in added]
+    if extra:
+        trace += tr(f" · {('、'.join(extra))} 是公司标准尺寸、产品库没登记，待确定",
+                    f" · {', '.join(extra)}: company standard size not listed for this cabinet, to be confirmed")
     # CR-10：每种箱体尺寸的最大功率 / 电流（产品库）。F5 用 Σ 箱数 × 最大功率，F6 用最大的单箱电流
     ratings = (catalog.get("cabinet") or {}).get("max") or {}
-    rated = [(cols * c, ratings.get(wiring.size_key(w, h)) or {}) for c, h in used]
+    rated = [(Decimal(n), ratings.get(wiring.size_key(w, h)) or {}) for w, h, n in used]
     outputs["cabinets_w"] = (sum((n * Decimal(str(r["w"])) for n, r in rated), Decimal(0))
                              if all(r.get("w") for _, r in rated) else Decimal(0))
     estimated = False
@@ -134,14 +190,14 @@ def cabinet_layout(ctx: dict, catalog: dict) -> dict:
         trace += f" · Σ {_n(outputs['cabinets_w'])} W · max {_n(outputs['cabinet_max_a'])} A"
     elif (wpm2 := ctx.get(f"w_per_m2_{ctx.get('environment')}")) and ctx.get("mains_v"):
         # 2026-11-21：产品库没填每箱最大电流时先估算接着算（待确定）：最大那种箱体的面积 × 每平米功耗 ÷ 电压
-        biggest = max(w * h for _, h in used)
+        biggest = max(w * h for w, h, _ in used)
         outputs["cabinet_max_a"] = (biggest / Decimal(1_000_000) * wpm2 / ctx["mains_v"]).quantize(Decimal("0.01"))
         trace += tr(f" · 估算单箱电流 {_n(outputs['cabinet_max_a'])} A（产品库没有每箱最大电流：箱体面积 × {_n(wpm2)} W/㎡ ÷ "
                     f"{_n(ctx['mains_v'])} V，待确定）",
                     f" · estimated cabinet current {_n(outputs['cabinet_max_a'])} A (no max current in the library: cabinet area × "
                     f"{_n(wpm2)} W/m² ÷ {_n(ctx['mains_v'])} V, to be confirmed)")
         estimated = True
-    return {"outputs": outputs, "trace": trace, "sample": estimated or any(r.get("sample") for _, r in rated)}
+    return {"outputs": outputs, "trace": trace, "sample": estimated or bool(extra) or any(r.get("sample") for _, r in rated)}
 
 
 ROUTES = {"S": lambda: tr("S 形", "S path"), "straight": lambda: tr("直走", "straight")}

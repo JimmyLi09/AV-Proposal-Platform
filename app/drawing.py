@@ -29,7 +29,7 @@ def build(values: dict, inputs: dict, params: dict, edits: dict | None = None, m
         return None
     usable, chain, cap_px = _d(values["usable_a"]), int(_d(params["chain_max"])), _d(params["px_per_data_cable"])
     plan = wiring.plan(inputs["width_mm"], counts, inputs["pixel_pitch_mm"], ratings, values["circuits"],
-                       params | {"usable_a": usable})
+                       params | {"usable_a": usable, "grid_cols": values.get("grid_cols"), "grid_rows": values.get("grid_rows")})
     letter = {wiring.size_key(w, h): LETTERS[i] for i, (w, h, _n) in enumerate(counts)}
     w_per_m2 = _d(values["power_kw"]) * 1000 / _d(values["area_m2"])
     cabs = []
@@ -88,6 +88,7 @@ def build(values: dict, inputs: dict, params: dict, edits: dict | None = None, m
             rows.append(int(c["h"]))
     return {
         "width": int(_d(inputs["width_mm"])), "height": sum(rows), "cols": plan["cols"], "col_w": cabs[0]["w"], "rows": rows,
+        "col_widths": [int(c["w"]) for c in plan["cells"] if c["row"] == 1],  # 2026-11-30 列宽可以不同
         "sizes": {letter[wiring.size_key(w, h)]: {"w": int(w), "h": int(h), "count": int(n)} for w, h, n in counts},
         "cabinets": cabs, "circuits": circuits, "cables": cables,
         "circuit_cap_a": float(usable), "chain_max": chain, "cable_cap_px": int(cap_px), "voltage": VOLTAGE,
@@ -178,7 +179,7 @@ def build_faces(faces: list[dict], inputs: dict, params: dict, edits: dict | Non
             manual[k] += d["manual"][k]
         panels.append({"id": fid, "label": f"{fid} · {f['name']}" if f.get("name") else fid, "orientation": f.get("orientation", "wall"),
                        "x": ox, "y": oy, "width": d["width"], "height": d["height"], "cols": d["cols"], "col_w": d["col_w"],
-                       "rows": d["rows"], "circuits": [c0 + 1, c0 + n_c], "cables": [d0 + 1, d0 + n_d],
+                       "col_widths": d.get("col_widths"), "rows": d["rows"], "circuits": [c0 + 1, c0 + n_c], "cables": [d0 + 1, d0 + n_d],
                        "spare_circuits": d["spare_circuits"], "spare_cables": d["spare_cables"]})
     first = built[0]
     checks = _over_checks(circuits, cables, _d(first["circuit_cap_a"]), first["chain_max"], _d(first["cable_cap_px"])) + notes

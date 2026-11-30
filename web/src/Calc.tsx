@@ -147,7 +147,8 @@ export function ResultsTable({ base, after, label }: { base: RunResult; after?: 
             const differs = a && (a.display !== r.display || a.check !== r.check || a.trace !== r.trace);
             return (
               <Fragment key={r.id}>
-                <tr className={`clickable ${differs ? "changed" : ""}`} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <tr id={`rule-${r.id}`} className={`clickable ${differs ? "changed" : ""} ${r.check === "BLOCK" || r.error ? "err-row" : ""}`}
+                  onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <td className="strong">
                     {r.id} {r.title}
                   </td>

@@ -97,6 +97,14 @@ export default function Flow({ id, step }: { id: number; step: string | null }) 
     saveInputs({ ...view.rev.inputs, faces });
   };
 
+  // 2026-11-30 Jimmy：不对的地方要 highlight。出问题的字段、规则行已标红，这里滚到第一处
+  function locate() {
+    const el = document.querySelector(".err-focus, .err-row, .error");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.classList.add("flash");
+    setTimeout(() => el?.classList.remove("flash"), 1600);
+  }
+
   async function onNext() {
     if (readonly || current === "01") return go(id, next);
     if (current === "02-04" && changed && !(await saveInputs())) return;
@@ -161,7 +169,12 @@ export default function Flow({ id, step }: { id: number; step: string | null }) 
       <div className="row step-nav">
         {prev && <button className="btn-outline" onClick={() => go(id, prev)}>{t("flow.prev", { name: t(`flow.steps.${prev}`) })}</button>}
         <span className="grow" />
-        {next && why && <span className="warn small">🔒 {why}</span>}
+        {next && why && (
+          <span className="warn small">
+            🔒 {why}{" "}
+            <button className="btn-link small" onClick={locate}>{t("flow.locate")}</button>
+          </span>
+        )}
         {next && (
           <button className="btn-primary" disabled={!!why} onClick={onNext}>{t("flow.next", { name: t(`flow.steps.${next}`) })}</button>
         )}

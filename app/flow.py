@@ -134,6 +134,22 @@ def gate_inputs(db: Session, prop: Proposal, rev: Revision, out: dict) -> str:
     return ""
 
 
+def focus(rev: Revision, out: dict) -> dict:
+    """出问题的位置（2026-11-30 Jimmy：不对的地方要 highlight）：要填 / 要确认 / 要选的字段，阻断或出错的规则（多面屏带面号）。"""
+    result = out.get("result") or {}
+    fields = set(ws.pending(rev))
+    fields |= set(result.get("choices") or {}) - set(result.get("auto") or {})
+    rules = []
+    groups = [("", result.get("rules") or [])] + [(f"{f['id']}:", f.get("rules") or []) for f in result.get("faces") or []]
+    for face, rs in groups:
+        for r in rs:
+            fields |= {m for m in r.get("missing") or [] if m not in led.PRODUCT_INPUTS}
+            if r.get("check") == "BLOCK" or r.get("error"):
+                rules.append(face + r["id"])
+                fields |= set(r.get("focus") or [])
+    return {"fields": sorted(fields), "rules": rules}
+
+
 def overload(drawing: dict | None) -> str:
     if not drawing:
         return ""
@@ -214,7 +230,8 @@ def flow_view(db: Session, prop: Proposal, rev: Revision, out: dict) -> dict:
             if getattr(rev, col) and newest.id != getattr(rev, col):
                 upgrades[part] = newest.version
     return {"flow": {
-        "steps": steps(prop, project, rev, g), "gates": g, "reached": prop.reached, "stage": stage(prop, project),
+        "steps": steps(prop, project, rev, g), "gates": g, "focus": focus(rev, out), "reached": prop.reached,
+        "stage": stage(prop, project),
         "dirty": is_dirty(prop), "draft": rev.saved_at is None,
         "version": version_label(prop), "next_version": f"v{prop.revisions[-1].rev_no + (0 if prop.revisions[-1].saved_at is None else 1)}",
         "formal": latest_formal.rev_no if latest_formal else None,

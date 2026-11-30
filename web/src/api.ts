@@ -71,6 +71,7 @@ export type FlowStep = { key: StepKey; state: "done" | "draft" | "pending" | "lo
 export type Flow = {
   steps: FlowStep[];
   gates: Record<StepKey, string>; // 这一步点「下一步」走不了的原因（空 = 可以走）
+  focus: { fields: string[]; rules: string[] }; // 出问题的位置：要填 / 确认 / 选的字段，阻断或出错的规则（面号:规则）
   reached: number;
   stage: number;
   dirty: boolean; // 草稿和最近的正式版本不一样
@@ -123,6 +124,7 @@ export type Param = {
   value: number | string | null;
   status: string;
   options?: (number | string)[]; // 选项类参数（例如网线分组 rows / count，CR-10）
+  kind?: "sizes"; // 箱体尺寸列表，写成 640x480, 640x640（2026-11-30）
   source?: string; // 参数来源（规格书、公司标准、示例值……）
 };
 export type InputDef = { name: string; label: string; unit?: string; type: "number" | "choice" | "range" | "sizes"; options?: string[] };

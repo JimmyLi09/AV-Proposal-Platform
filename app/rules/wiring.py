@@ -19,22 +19,29 @@ def size_key(w, h) -> str:
     return f"{int(_d(w))}x{int(_d(h))}"
 
 
-def cells(width_mm, counts, pitch, ratings: dict | None) -> tuple[list[dict], int]:
-    """箱体格子（从左下角开始编号），以及列数。counts：F3 的 [[宽, 高, 个数], ...]，主尺寸在前。"""
-    col_w = _d(counts[0][0])
-    cols = int(_d(width_mm) / col_w)
-    out, y, row = [], Decimal(0), 0
-    for w, h, n in counts:
-        for _ in range(int(_d(n)) // cols):
-            row += 1
-            for c in range(cols):
-                r = (ratings or {}).get(size_key(w, h)) or {}
-                out.append({"id": f"R{row}C{c + 1}", "row": row, "col": c + 1, "x": col_w * c, "y": y, "w": col_w, "h": _d(h),
-                            "size": size_key(w, h), "px": (col_w / _d(pitch)) * (_d(h) / _d(pitch)),
-                            "a": _d(r["a"]) if r.get("a") is not None else None,
-                            "watts": _d(r["w"]) if r.get("w") is not None else None})
-            y += _d(h)
-    return out, cols
+def cells(width_mm, counts, pitch, ratings: dict | None, grid_cols=None, grid_rows=None) -> tuple[list[dict], int]:
+    """箱体格子（从左下角开始编号），以及列数。counts：F3 的 [[宽, 高, 个数], ...]，主尺寸在前。
+    grid_cols / grid_rows：F3 的 [[列宽, 列数]...] / [[行高, 行数]...]（2026-11-30 宽、高可混用尺寸）；
+    老版本没有，就按「同一列宽、counts 逐种叠行」排。"""
+    if grid_cols and grid_rows:
+        col_ws = [_d(w) for w, n in grid_cols for _ in range(int(_d(n)))]
+        row_hs = [_d(h) for h, n in grid_rows for _ in range(int(_d(n)))]
+    else:
+        col_w = _d(counts[0][0])
+        col_ws = [col_w] * int(_d(width_mm) / col_w)
+        row_hs = [_d(h) for _w, h, n in counts for _ in range(int(_d(n)) // len(col_ws))]
+    out, y = [], Decimal(0)
+    for row, h in enumerate(row_hs, 1):
+        x = Decimal(0)
+        for c, w in enumerate(col_ws, 1):
+            r = (ratings or {}).get(size_key(w, h)) or {}
+            out.append({"id": f"R{row}C{c}", "row": row, "col": c, "x": x, "y": y, "w": w, "h": h,
+                        "size": size_key(w, h), "px": (w / _d(pitch)) * (h / _d(pitch)),
+                        "a": _d(r["a"]) if r.get("a") is not None else None,
+                        "watts": _d(r["w"]) if r.get("w") is not None else None})
+            x += w
+        y += h
+    return out, len(col_ws)
 
 
 def lines(grid: list[dict], orientation: str, start_top: bool) -> list[list[dict]]:
@@ -120,7 +127,7 @@ def metres(mm: Decimal) -> Decimal:
 
 def plan(width_mm, counts, pitch, ratings, circuits, p: dict) -> dict:
     """p：规则参数（usable_a、chain_max、px_per_data_cable、data_grouping、wiring_orientation、power_route、data_route）。"""
-    grid, cols = cells(width_mm, counts, pitch, ratings)
+    grid, cols = cells(width_mm, counts, pitch, ratings, p.get("grid_cols"), p.get("grid_rows"))
     orientation = p.get("wiring_orientation") or "row"
     power_order = [c for line in route(lines(grid, orientation, False), p.get("power_route") or "S") for c in line]
     data_lines = route(lines(grid, orientation, True), p.get("data_route") or "straight")

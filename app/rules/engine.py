@@ -98,6 +98,10 @@ def validate(content: dict, base: dict) -> None:
             if p["value"] not in p["options"]:
                 raise ExprError(tr(f"参数 {p['name']} 只能选：", f"Parameter {p['name']} must be one of: ")
                                 + " / ".join(map(str, p["options"])))
+        elif p.get("kind") == "sizes":  # 箱体尺寸列表（2026-11-30）：'640x480, 640x640'
+            if str(p["value"] or "").strip() and not led.parse_sizes(p["value"]):  # 空着 = 只用产品库登记的尺寸
+                raise ExprError(tr(f"参数 {p['name']} 要写成 640x480, 640x640 这样",
+                                   f"Parameter {p['name']}: write it like 640x480, 640x640"))
         elif p["value"] is not None and (isinstance(p["value"], bool) or not isinstance(p["value"], (int, float))):
             raise ExprError(tr(f"参数 {p['name']} 要填数字", f"Parameter {p['name']} must be a number"))
     known = {i["name"] for i in content["inputs"]} | {p["name"] for p in content["params"]}
@@ -212,6 +216,8 @@ def _run_rule(rule, ctx, status, params, catalog, steps, overrides) -> dict:
                 for ln in result["lines"] if ln.get("manual"))
             result["check"] = out.get("check")
             result["note"] = out.get("note") or result["note"]
+            if out.get("focus"):  # 出问题的输入（例：F3 拼不出时是屏宽还是屏高），界面上标红
+                result["focus"] = out["focus"]
             if out.get("sample"):
                 result["status"] = _worst([result["status"], "sample"])
             result["display"] = _step_display(rule["step"], outputs)
@@ -314,7 +320,9 @@ def calculate(content: dict, library: dict, inputs: dict, cabinet_id: str | None
             ctx = {**work, **line["product_inputs"](rec["cabinet"])}
             choices = out["choices"] or line["cabinet_choices"](
                 {k: num(v) for k, v in ctx.items() if isinstance(v, (int, float, str)) and _is_num(v)}
-                | {"cabinet_sizes_mm": [[num(a), num(b)] for a, b in (rec["cabinet"] or {}).get("cabinet_sizes_mm") or []]})
+                | {"cabinet_sizes_mm": [[num(a), num(b)] for a, b in (rec["cabinet"] or {}).get("cabinet_sizes_mm") or []],
+                   "standard_cabinet_sizes": next((p["value"] for p in content["params"]
+                                                   if p["name"] == "standard_cabinet_sizes"), None)})
             choices = {k: [_plain(num(x)) for x in v] for k, v in choices.items()}
             if not choices:
                 break

@@ -882,5 +882,17 @@
   "Default surface gain 缺省幕面增益": {
     "zh": "缺省幕面增益",
     "en": "Default surface gain"
+  },
+  "Combinable cabinet sizes 可组合箱体尺寸": {
+    "zh": "可组合箱体尺寸",
+    "en": "Combinable cabinet sizes"
+  },
+  "Cabinet sizes 箱体尺寸": {
+    "zh": "箱体尺寸",
+    "en": "Cabinet sizes"
+  },
+  "2026-11-30 Jimmy：宽、高都可自由组合；产品库登记的尺寸优先，模组整除的才用，没登记的写待确定": {
+    "zh": "2026-11-30 Jimmy：宽、高都可自由组合；产品库登记的尺寸优先，模组整除的才用，没登记的写待确定",
+    "en": "2026-11-30 Jimmy: widths and heights can be combined freely; sizes listed for the cabinet come first, only sizes the module divides are used, unlisted ones are marked to be confirmed"
   }
 }
