@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, FieldDef, LibraryContent, LibraryVersion, Product, send, Version } from "./api";
+import { api, FieldDef, LibraryContent, LibraryVersion, Product, ProductGap, send, Version } from "./api";
 import { nextVersion, optionLabel, SizesInput } from "./Calc";
 import { t } from "./i18n";
 import { fmtDate, LineTabs } from "./labels";
@@ -121,6 +121,10 @@ export default function Products({ line }: { line: string }) {
 
       {draft.products.some((p) => p.sample) && (
         <p className="warn">{t("products.sampleWarn")}</p>
+      )}
+      {(saved.gaps ?? []).length > 0 && (
+        <Gaps gaps={saved.gaps!} categories={saved.categories}
+          onOpen={(id) => { setFilter("all"); setEditing(draft.products.findIndex((p) => p.id === id)); }} />
       )}
 
       <div className="row">
@@ -270,6 +274,37 @@ export default function Products({ line }: { line: string }) {
 
 type ExcelResult = { products: Product[]; added: string[]; updated: string[]; errors: string[]; name?: string };
 type Found = { value: unknown; location: string; snippet: string };
+
+// 开发清单 F4（2026-12-01）：产品库「待补」看板——在用的产品缺了什么、缺了会怎样；点一行打开那个产品去补
+function Gaps({ gaps, categories, onOpen }: { gaps: ProductGap[]; categories: Record<string, string>; onOpen: (id: string) => void }) {
+  const [open, setOpen] = useState(gaps.some((g) => g.items.some((i) => i.effect === "block")));
+  const blocking = gaps.filter((g) => g.items.some((i) => i.effect === "block")).length;
+  return (
+    <section className="card">
+      <button className="btn-link strong" onClick={() => setOpen(!open)}>
+        {open ? "▾" : "▸"} {t("products.gaps.title", { n: gaps.length })}
+      </button>{" "}
+      {blocking > 0 && <span className="tag ck-BLOCK">{t("products.gaps.blocking", { n: blocking })}</span>}
+      {open && (
+        <div className="table-wrap">
+          <table>
+            <tbody>
+              {gaps.map((g) => (
+                <tr key={g.id} className={`clickable ${g.items.some((i) => i.effect === "block") ? "err-focus" : "warn-focus"}`}
+                  onClick={() => onOpen(g.id)}>
+                  <td className="strong">{g.model}</td>
+                  <td>{categories[g.category]}</td>
+                  <td className="small">{g.items.map((i) => i.text).join(" · ")}</td>
+                  <td><span className="btn-link small">{t("products.gaps.fix")}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function showValue(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => (Array.isArray(x) ? x.join("×") : String(x))).join(", ");

@@ -119,8 +119,10 @@ def _risks(prop: Proposal, v: dict, template: dict) -> list[str]:
         out.append(tr(f"以下各项资料里没写，按公司缺省值计算，待确定：{listed}。",
                       f"Not stated in the documents, calculated with company defaults, to be confirmed: {listed}."))
     for k, a in (result.get("auto") or {}).items():
-        out.append(tr(f"{defs.get(k, k)}：设计 {a['from']}，现有产品拼不出，按 {a['to']} 计算，待确定。",
-                      f"{defs.get(k, k)}: {a['from']} in the design cannot be built with the products; calculated with {a['to']}, "
+        face, _, name = k.rpartition(".")  # 多面屏：「A.width_mm」
+        label = (tr(f"{face} 面", f"Face {face} ") if face else "") + defs.get(name, name)
+        out.append(tr(f"{label}：设计 {a['from']}，现有产品拼不出，按 {a['to']} 计算，待确定。",
+                      f"{label}: {a['from']} in the design cannot be built with the products; calculated with {a['to']}, "
                       "to be confirmed."))
     if any(r.get("status") == "sample" for r in result.get("rules") or []):
         out.append(tr("部分系数是示例值，以最终确认的数值为准。", "Some coefficients are sample values, pending final confirmation."))

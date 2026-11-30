@@ -255,6 +255,7 @@
   "flow": {
     "back": "‹ Back to AV Workbench",
     "current": "Current",
+    "fixIt": "Fix in 02–04 ›",
     "from04": "From drawings · confirmed in 04",
     "keep": "Keep current",
     "locate": "Show me ›",
@@ -279,7 +280,8 @@
       "07": "Approval & export"
     },
     "stepsLabel": "Proposal flow",
-    "updated": "Last update: {at} · {by}"
+    "updated": "Last update: {at} · {by}",
+    "upgradeWhy": "The newer version has defaults, combinable cabinet sizes and current-based circuits; upgrading recalculates, earlier Revs stay as they are."
   },
   "import": {
     "busy": "Importing…",
@@ -502,6 +504,7 @@
     "data": "Data cables",
     "dbBoxes": "DB boxes",
     "faceField": "Face {face} · {field}",
+    "faceName": "Face {id}",
     "faceRules": "Face {face} rule results",
     "fits": "Module multiple",
     "introLed": "Each face is calculated with F1–F16 on its own (each has its own inputs), then S1–S7 check corners, canvas, processor outputs, special faces and source consistency together.",
@@ -620,6 +623,11 @@
       "lens": "Lenses",
       "processor": "Processors",
       "projector": "Projectors"
+    },
+    "gaps": {
+      "blocking": "{n} cannot be calculated",
+      "fix": "Fill in ›",
+      "title": "To fill in: {n} products in use lack data"
     },
     "id": "ID (cannot change after saving)",
     "idHint": "e.g. IC-25",

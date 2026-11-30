@@ -19,8 +19,45 @@ def size_choices(ctx: dict) -> dict:
     for dim, module in (("width_mm", "module_w_mm"), ("height_mm", "module_h_mm")):
         if dim in ctx and module in ctx and ctx[dim] % ctx[module]:
             low = ctx[dim] // ctx[module] * ctx[module]
-            choices[dim] = [low, low + ctx[module]]
+            # 比一块模组还小（例：屏宽填成米 13.5）：只给一块模组，不给 0
+            choices[dim] = [low, low + ctx[module]] if low > 0 else [ctx[module]]
     return choices
+
+
+# 2026-12-01 Jimmy「不对的地方要 highlight」：常见填错（单位填错、少一个 0）的提醒范围。只提醒、不挡计算；
+# 是检查数据用的经验范围，不参与计算（计算用的系数都在规则集里）。
+TYPICAL = {
+    "pixel_pitch_mm": (0.5, 20, ("点间距一般 0.5–20 mm", "Pixel pitch is usually 0.5–20 mm")),
+    "width_mm": (300, 100000, ("屏宽按毫米填（例 4480），像是填成了米或多了位数", "Width is in mm (e.g. 4480); looks like metres or extra digits")),
+    "height_mm": (300, 100000, ("屏高按毫米填（例 2560），像是填成了米或多了位数", "Height is in mm (e.g. 2560); looks like metres or extra digits")),
+    "viewing_distance_m": (0.3, 100, ("观看距离按米填（例 4-6），像是填成了毫米", "Viewing distance is in metres (e.g. 4-6); looks like mm")),
+    "brightness_required_nits": (100, 10000, ("亮度一般室内 600–800、户外 5000 以上，请核对", "Brightness is usually 600–800 indoor, 5000+ outdoor; please check")),
+    "signal_sources": (1, 64, ("信号源数量一般 1–64", "Signal sources are usually 1–64")),
+}
+
+
+def sanity(inputs: dict) -> list[dict]:
+    """超出常见范围的输入：[{field, value, text}]；多面屏每一面的宽、高也查（field 写成 A.width_mm）。"""
+    out = []
+
+    def check(field, key, value):
+        lo, hi, (zh, en) = TYPICAL[key]
+        values = value if isinstance(value, (list, tuple)) else [value]
+        try:
+            nums = [float(x) for x in values if x not in (None, "")]
+        except (TypeError, ValueError):
+            return
+        if any(x < lo or x > hi for x in nums):
+            out.append({"field": field, "value": value, "text": tr(zh, en)})
+
+    for key in TYPICAL:
+        if inputs.get(key) not in (None, ""):
+            check(key, key, inputs[key])
+    for f in inputs.get("faces") or []:
+        for key in ("width_mm", "height_mm"):
+            if f.get(key) not in (None, ""):
+                check(f"{f['id']}.{key}", key, f[key])
+    return out
 
 
 def parse_sizes(text) -> list[list[Decimal]]:
@@ -55,7 +92,7 @@ def _order(values: list) -> list:
 def grid(width: Decimal, height: Decimal, sizes: list) -> tuple[list, list] | None:
     """宽按箱体宽组合成列、高按箱体高组合成行，主尺寸优先；每种用到的「列宽 × 行高」都要是能用的尺寸。
     返回（[[列宽, 列数]...], [[行高, 行数]...]），拼不出返回 None。"""
-    if not sizes:
+    if not sizes or width <= 0 or height <= 0:
         return None
     widths = _order([w for w, _ in sizes])
     cols = _stack(width, widths)

@@ -36,6 +36,25 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
           {t("completeness.grade", { grade: view.completeness.grade })}</span>}{" "}
         <span className="muted">{view.input_defs.filter((d) => ["pixel_pitch_mm", "width_mm", "height_mm", "wall_width_mm", "wall_height_mm", "viewing_distance_m", "nearest_viewing_m"]
           .includes(d.name) && used[d.name] !== undefined).map((d) => `${d.label} ${showValue(used[d.name])}`).join(" · ")}</span>
+        {(view.flow.warnings ?? []).map((w) => {
+          const [face, name] = w.field.includes(".") ? w.field.split(".") : ["", w.field];
+          return (
+            <div key={w.field} className="warn small">
+              ⚠ {face && `${t("multi.faceName", { id: face })} `}{inputLabel(name)} {showValue(w.value)} · {w.text}{" "}
+              <a href={`#/proposals/${id}/02-04`}>{t("flow.fixIt")}</a>
+            </div>
+          );
+        })}
+        {Object.keys(view.flow.upgrades).length > 0 && !view.readonly && (
+          // 开发清单 F1：老项目卡在旧规则时，05 直接提示升级（原来只在 01 有）
+          <div className="warn pull" id="upgrade-05">
+            {t("intake.newer", { list: Object.entries(view.flow.upgrades).map(([k, v]) => `${t(`intake.parts.${k}`)} ${v}`).join(" · ") })}{" "}
+            {view.proposal.business_line === "LED" && <span className="muted small">{t("flow.upgradeWhy")} </span>}
+            <button className="btn-primary small" onClick={() => post("upgrade", { parts: Object.keys(view.flow.upgrades) })}>
+              {t("intake.upgrade")}
+            </button>
+          </div>
+        )}
         {pull.changed.length > 0 && !view.readonly && (
           <div className="warn pull">
             {t("flow.pullAsk", { what: pull.changed.map((c) => `${c.label} ${showValue(c.to)}`).join(t("common.listSep")) })}
@@ -95,7 +114,7 @@ function Recommendation({ view, onCabinet, onLibrary, onView }: {
         {Object.entries(result.auto ?? {}).map(([k, a]) => (
           <p key={k} className="warn">
             {t("calc.autoPicked", { name: inputLabel(k), from: a.from, to: a.to })}{" "}
-            {t("calc.autoOther", { others: a.options.filter((o) => o !== a.to).join(" / ") })}
+            {a.options.some((o) => o !== a.to) && t("calc.autoOther", { others: a.options.filter((o) => o !== a.to).join(" / ") })}
           </p>
         ))}
         {rec.block && (

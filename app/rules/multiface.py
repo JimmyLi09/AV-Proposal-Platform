@@ -143,6 +143,30 @@ def _canvas(faces: list[dict], key_w: str, key_h: str) -> list[int]:
 
 # ---- LED · S1–S7 ----
 
+def _auto_faces(faces: list, face_inputs: list, cab: dict, params: dict) -> dict:
+    """开发清单 R6（2026-12-01）：每一面尺寸不是模组整数倍、或箱体拼不出时，系统先选最近的尺寸（待确定），不再按面阻断。
+    先按模组、再按箱体（含可组合尺寸），最多两轮；改的是 face_inputs，返回 {"A.width_mm": {from, to, options}}。"""
+    auto = {}
+    sizes = [[num(a), num(b)] for a, b in cab.get("cabinet_sizes_mm") or []]
+    for f, x in zip(faces, face_inputs):
+        for _ in range(2):
+            ctx = {k: num(x[k]) for k in ("width_mm", "height_mm", "module_w_mm", "module_h_mm") if x.get(k) not in (None, "")}
+            choices = L.size_choices(ctx) or L.cabinet_choices(
+                ctx | {"cabinet_sizes_mm": sizes, "standard_cabinet_sizes": params.get("standard_cabinet_sizes")})
+            if not choices:
+                break
+            for name, opts in choices.items():
+                pick = L.auto_pick(num(x[name]), [num(o) for o in opts])
+                key = f"{f['id']}.{name}"
+                auto[key] = {"from": _plain(num(f[name])), "to": _plain(pick), "options": [_plain(num(o)) for o in opts]}
+                x[name] = _plain(pick)
+    return auto
+
+
+def _plain(x):
+    return int(x) if x == int(x) else float(x)
+
+
 def calculate_led(content: dict, library: dict, inputs: dict, cabinet_id: str | None, run) -> dict:
     rec = L.recommend(inputs, library, cabinet_id)
     cab, faces, corners = rec["cabinet"], inputs["faces"], inputs.get("corners") or []
@@ -177,6 +201,7 @@ def calculate_led(content: dict, library: dict, inputs: dict, cabinet_id: str | 
     # 选出的是含发送的，再按面算一次，各面的控制器就包含在这台处理器里
     face_content = {**content, "rules": [r for r in content["rules"] if r["id"] not in PROCESSOR_RULES]}
     face_inputs = [common | {"width_mm": f["width_mm"], "height_mm": f["height_mm"]} | pinputs for f in faces]
+    out["auto"] = _auto_faces(faces, face_inputs, cab, params)
     split = catalog | {"processors": [p for p in catalog.get("processors", []) if not p["sending"]]}
     results = [run(face_content, x, split) for x in face_inputs]
     load = [_values(r["rules"]) for r in results]
@@ -192,15 +217,15 @@ def calculate_led(content: dict, library: dict, inputs: dict, cabinet_id: str | 
             chosen = [p for p in catalog["processors"] if p["id"] == pv["processor_id"]]
             results = [run(face_content, x, catalog | {"processors": chosen}) for x in face_inputs]
 
-    for f, res in zip(faces, results):
-        out["faces"].append({k: f.get(k) for k in ("id", "name", "orientation", "width_mm", "height_mm", "signal_point",
-                                                  "power_point", "protection", "load")}
+    for f, x, res in zip(faces, face_inputs, results):
+        out["faces"].append({k: f.get(k) for k in ("id", "name", "orientation", "signal_point", "power_point", "protection", "load")}
+                            | {"width_mm": x["width_mm"], "height_mm": x["height_mm"]}  # 系统先选过的尺寸（待确定）
                             | {"rules": res["rules"], "choices": res["choices"], "values": _values(res["rules"])})
         for name, opts in res["choices"].items():
             checks.append({"rule": "S2", "check": "BLOCK", "text": tr(
-                f"{f['id']} 面{'宽' if name == 'width_mm' else '高'} {_n(f[name])} 不是模组整数倍，请选 {_n(opts[0])} 或 {_n(opts[1])}",
+                f"{f['id']} 面{'宽' if name == 'width_mm' else '高'} {_n(f[name])} 不是模组整数倍，请选 {' 或 '.join(_n(o) for o in opts)}",
                 f"Face {f['id']} {'width' if name == 'width_mm' else 'height'} {_n(f[name])} is not a module multiple; "
-                f"choose {_n(opts[0])} or {_n(opts[1])}")})
+                f"choose {' or '.join(_n(o) for o in opts)}")})
         for r in res["rules"]:
             if r["check"] == "BLOCK":
                 checks.append({"rule": f"{f['id']} {r['id']}", "check": "BLOCK", "text": f"{f['id']} · {r['id']} {r['title']}"
