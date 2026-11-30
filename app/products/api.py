@@ -14,6 +14,7 @@ from ..storage import safe_name, save_original
 from ..versions import check_base, history, latest, next_label, version_out
 from .importer import (BATCH_MAX, batch_item, datasheet_values, export_xlsx, import_xlsx, mark_duplicates, table_items,
                        template_xlsx)
+from .gaps import gaps
 from .library import CATEGORY_LABEL, FIELDS, SCENES, STATUSES, LibraryError, load_reference, load_seed, name, validate
 
 router = APIRouter(prefix="/products")
@@ -41,7 +42,8 @@ def get_latest(line: str, db: Session = Depends(get_db)):
     fields = {cat: [{"name": n, "label": text(label), "type": kind} for n, label, kind in fs]
               for cat, fs in FIELDS[line].items()}
     categories = {k: text(label) for k, label in CATEGORY_LABEL.items()}
-    return version_out(v) | {"fields": fields, "categories": categories, "statuses": STATUSES, "scenes": SCENES}
+    return version_out(v) | {"fields": fields, "categories": categories, "statuses": STATUSES, "scenes": SCENES,
+                             "gaps": gaps(line, v.content["products"])}  # 开发清单 F4「待补」看板
 
 
 @router.get("/{line}/versions")

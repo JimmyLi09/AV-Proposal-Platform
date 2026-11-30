@@ -62,15 +62,17 @@ export default function ConfirmInputs({ view, inputs, setInputs, onApply, error,
               const cands = candidates[d.name] ?? [];
               const changed = JSON.stringify(inputs[d.name] ?? null) !== JSON.stringify(rev.inputs[d.name] ?? null);
               const needs = pending.includes(d.name);
+              const odd = view.flow.warnings?.find((w) => w.field === d.name); // 超出常见范围（单位填错等），标黄提醒
               return (
                 <tr key={d.name} id={`field-${d.name}`}
-                  className={view.flow.focus?.fields.includes(d.name) ? "err-focus" : changed ? "changed" : needs ? "needs" : ""}>
+                  className={view.flow.focus?.fields.includes(d.name) ? "err-focus" : odd ? "warn-focus" : changed ? "changed" : needs ? "needs" : ""}>
                   <td className="strong">
                     {d.label} {d.unit && <span className="muted">({d.unit})</span>}
                   </td>
                   <td>
                     <InputField def={d} value={inputs[d.name]} onChange={(v) => setInputs({ ...inputs, [d.name]: v })} />
                     {d.name === "signal_sources" && (inputs[d.name] ?? null) === null && <div className="small muted">{t("confirm.oneSource")}</div>}
+                    {odd && <div className="small warn-text">⚠ {odd.text}</div>}
                   </td>
                   <td>
                     {meta?.source === "file" ? (

@@ -238,6 +238,8 @@ def flow_view(db: Session, prop: Proposal, rev: Revision, out: dict) -> dict:
         "opened": db.info.get("opened"),
         "pull": {"changed": changed, "ready": not g["02-04"]},
         "upgrades": upgrades,
+        # 2026-12-01：超出常见范围的输入（单位填错等），只提醒、标黄，不挡
+        "warnings": led.sanity(rev.inputs or {}) if prop.business_line == "LED" else [],
         "line_label": line_label(prop, rev),
         "updated": {"at": iso(prop.updated_at or prop.created_at), "by": (prop.editor.name if prop.editor else None)},
     }}

@@ -77,28 +77,28 @@ def gmc_inputs():
 
 def test_multiface_led_proposal(tmp_path):
     c = start(tmp_path, "LED")
-    # 2026-11-30 起箱体可用公司标准尺寸（320 宽）组合，B 面 8000 也拼得出；这里关掉组合，只用产品库登记的 640 宽，看一面阻断的情况
+    # 2026-11-30 起箱体可用公司标准尺寸（320 宽）组合，B 面 8000 也拼得出；这里关掉组合，只用产品库登记的 640 宽
     rules = c.get("/api/rules/LED").json()
     content = rules["content"]
     next(p for p in content["params"] if p["name"] == "standard_cabinet_sizes")["value"] = ""
     assert c.post("/api/rules/LED", json={"content": content, "base_id": rules["id"], "reason": "只用产品库尺寸"}).status_code == 201
     c.proposal = c.post(f"/api/projects/{c.project}/proposals", json={"name": "Wall-2", "business_line": "LED"}).json()["id"]
     v = put_inputs(c, gmc_inputs())
-    # 示例箱体 640 宽：B 面 8000 拼不出（F3 阻断），用到箱体数的规则（CR-10 起功率、回路、接线都按箱体算）缺数，方案停在草稿；
-    # A、C 面照样按面算出：各 72 箱、8 路回路（串接上限 10 决定）
-    missing = next(r for r in v["result"]["rules"] if r["id"] == "S3")["missing"]
-    assert v["rev"]["status"] == "draft" and {"B · F6", "B · F8"} <= set(missing)
-    assert [f["id"] for f in v["result"]["faces"]] == ["A", "B", "C"] and v["result"]["multi"]["totals"]["circuits"] == 16
+    # 示例箱体 640 宽：B 面 8000 拼不出——开发清单 R6（2026-12-01）起系统先选最近的 7680（待确定），不再按面阻断
+    assert v["rev"]["status"] == "calculated"
+    assert v["result"]["auto"] == {"B.width_mm": {"from": 8000, "to": 7680, "options": [7680, 8320]}}
+    assert [f["id"] for f in v["result"]["faces"]] == ["A", "B", "C"] and v["result"]["faces"][1]["width_mm"] == 7680
+    assert v["result"]["multi"]["totals"]["circuits"] == 26
     boq = v["boq"]
     assert [r["group"] for r in boq["rows"]][:1] == ["A · Left"]
     assert {r["group"] for r in boq["rows"]} == {"A · Left", "B · Main", "C · Right", "共用"}
     # 同型号备品按整屏合计（S3）：不在每面重复，只在共用组出一行；共用组的线缆备用数按面加总
     shared = [r for r in boq["rows"] if r["group"] == "共用"]
     assert [r["key"] for r in shared] == ["processor", "server_pc", "power_cabling", "pooled:led_screen"]
-    assert shared[-1]["title"] == "Spares: 80 modules, 3 power supply, 3 receiving card"
-    assert shared[2]["specs"][:2] == ["DB box with 20 A single-phase MCB × 16 circuits",
-                                      "3-core 2.5 mm² power cable × 18 (16 + 2 spare)"]
-    assert shared[2]["specs"][3] == "CAT6 data cable × 18 (16 + 2 spare)"
+    assert shared[-1]["title"] == "Spares: 78 modules, 5 power supply, 5 receiving card"
+    assert shared[2]["specs"][:2] == ["DB box with 20 A single-phase MCB × 26 circuits",
+                                      "3-core 2.5 mm² power cable × 29 (26 + 3 spare)"]
+    assert shared[2]["specs"][3] == "CAT6 data cable × 29 (26 + 3 spare)"
     assert not any(s.startswith("Spares") for r in boq["rows"] if r["group"] != "共用" for s in r["specs"])
     # 视频处理器整屏 1 台（S5），只在共用组；每面不再各有一行处理器
     assert not any(r["key"].endswith(":processor") for r in boq["rows"])
@@ -116,7 +116,7 @@ def test_multiface_led_proposal(tmp_path):
     rows = list(load_workbook(io.BytesIO(c.get(f"{url}.xlsx").content)).active.iter_rows(values_only=True))
     assert (None, "B · Main", None, None) in rows and (len(boq["rows"]), "Cable trunking", 1, "lot") in rows
     assert (None, "- Hot-dip galvanised frame", None, None) in rows
-    assert v["result"]["diagram"] is None and v["drawing"] is None  # B 面算不出箱体数：没有示意图和图纸
+    assert v["result"]["diagram"] is not None  # 三面都算出：有示意图
     en = c.get(f"/api/proposals/{c.proposal}", headers={"X-Lang": "en"}).json()["result"]
     leaks = [s for s in json.dumps([en["rules"], en["multi"]], ensure_ascii=False).split('"') if CJK.search(s)]
     assert leaks == []

@@ -72,6 +72,7 @@ export type Flow = {
   steps: FlowStep[];
   gates: Record<StepKey, string>; // 这一步点「下一步」走不了的原因（空 = 可以走）
   focus: { fields: string[]; rules: string[] }; // 出问题的位置：要填 / 确认 / 选的字段，阻断或出错的规则（面号:规则）
+  warnings?: { field: string; value: unknown; text: string }[]; // 超出常见范围的输入（LED，多面屏写 A.width_mm），只提醒
   reached: number;
   stage: number;
   dirty: boolean; // 草稿和最近的正式版本不一样
@@ -262,7 +263,9 @@ export type LibraryVersion = Version<LibraryContent> & {
   categories: Record<string, string>;
   statuses: string[];
   scenes: string[];
+  gaps?: ProductGap[]; // 开发清单 F4「待补」看板（LED）
 };
+export type ProductGap = { id: string; model: string; category: string; items: { field: string; effect: string; text: string }[] };
 export type Recommendation = { cabinet: Product | null; candidates: Product[]; block: string | null; missing: string[] };
 
 export type BoqLine = {

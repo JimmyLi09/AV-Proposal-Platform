@@ -2,6 +2,7 @@ import { FaceResult, RuleResult, WorkspaceView } from "./api";
 import { CheckChip, Outcome, ResultsTable } from "./Calc";
 import { shapeLabel } from "./Faces";
 import { t } from "./i18n";
+import { inputLabel } from "./labels";
 
 const display = (rules: RuleResult[], id: string) => rules.find((r) => r.id === id)?.display || "—";
 const faceLabel = (f: FaceResult) => (f.name && f.name !== f.id ? `${f.id} ${f.name}` : f.id);
@@ -41,6 +42,15 @@ export default function MultiView({ view, onUse }: { view: WorkspaceView; onUse:
           {t("multi.title")} <span className="sub">{shapeLabel(m.shape)}</span>
         </h2>
         <p className="muted">{t(led ? "multi.introLed" : "multi.introPj")}</p>
+        {Object.entries(r.auto ?? {}).map(([k, a]) => {
+          const [face, name] = k.split("."); // 开发清单 R6：每一面系统先选的尺寸（待确定）
+          return (
+            <p key={k} className="warn">
+              {t("calc.autoPicked", { name: `${t("multi.faceName", { id: face })} ${inputLabel(name)}`, from: a.from, to: a.to })}{" "}
+              {a.options.some((o) => o !== a.to) && t("calc.autoOther", { others: a.options.filter((o) => o !== a.to).join(" / ") })}
+            </p>
+          );
+        })}
         {tiles.length > 0 && (
           <div className="tiles">
             {tiles.map(([k, x]) => (

@@ -150,6 +150,10 @@ tr.needs td { background: #fffbf5; }
 tr.err-focus td, tr.err-row td { background: #fde2e2; }
 tr.err-focus td:first-child, tr.err-row td:first-child { box-shadow: inset 4px 0 0 var(--red); }
 tr.err-focus input, tr.err-focus select { border-color: var(--red); outline: 1px solid var(--red); }
+tr.warn-focus td { background: #fff7e0; }
+tr.warn-focus td:first-child { box-shadow: inset 4px 0 0 var(--orange); }
+tr.warn-focus input { border-color: var(--orange); }
+.warn-text { color: #9a4a12; margin-top: 4px; }
 .btn-primary.small { height: 30px; padding: 0 12px; }
 img.crop { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; align-self: flex-start; }
 
