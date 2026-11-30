@@ -257,6 +257,7 @@
     "current": "Current",
     "from04": "From drawings · confirmed in 04",
     "keep": "Keep current",
+    "locate": "Show me ›",
     "next": "Next: {name} ›",
     "noResult": "No results yet: confirm the inputs in 02–04 first.",
     "oldVersion": "Viewing {v} (read only).",
@@ -508,9 +509,9 @@
     "lens": "Lens · distance",
     "modules": "Modules",
     "outputs": "Processor outputs",
-    "processor": "Video processor",
     "pixel": "Pixel size",
     "power": "Power",
+    "processor": "Video processor",
     "projectors": "Projectors",
     "px": "Pixels",
     "size": "Size",
@@ -604,12 +605,12 @@
     "category": "Category",
     "done": "Done",
     "excel": {
-      "export": "Export Excel",
-      "import": "Import Excel",
-      "reason": "Excel import: {name}",
       "done": "{name}: {added} added, {updated} updated. They are in the draft below (changed rows highlighted); check them, then enter a reason and save a new version.",
       "errors": "{n} rows not imported:",
-      "hint": "Use the file from Export Excel: one sheet per category. Rows whose ID matches an existing product update it, new IDs are added, empty cells change nothing. Max current / power per cabinet is not in Excel; fill it in the form below."
+      "export": "Export Excel",
+      "hint": "Use the file from Export Excel: one sheet per category. Rows whose ID matches an existing product update it, new IDs are added, empty cells change nothing. Max current / power per cabinet is not in Excel; fill it in the form below.",
+      "import": "Import Excel",
+      "reason": "Excel import: {name}"
     },
     "filter": {
       "all": "All",
@@ -639,17 +640,17 @@
     "sampleWarn": "Products marked Sample data are for testing the workflow; they are replaced once checklist group D is filled in.",
     "saveAs": "Save as library {version}",
     "sheet": {
-      "read": "Read datasheet",
+      "apply": "Fill in ticked values",
       "busy": "Reading…",
-      "hint": "Upload a PDF / image / Excel / Word datasheet; the original is archived. Values are filled in only after you tick each one.",
-      "ocr": "This is a scan; numbers come from OCR. Check each against the source text.",
-      "unread": "No text could be read.",
-      "none": "No values for this category were found; fill them in by hand.",
       "field": "Value",
-      "value": "Read",
+      "hint": "Upload a PDF / image / Excel / Word datasheet; the original is archived. Values are filled in only after you tick each one.",
+      "none": "No values for this category were found; fill them in by hand.",
       "now": "Current",
+      "ocr": "This is a scan; numbers come from OCR. Check each against the source text.",
+      "read": "Read datasheet",
       "source": "Source text",
-      "apply": "Fill in ticked values"
+      "unread": "No text could be read.",
+      "value": "Read"
     },
     "specs": {
       "blender": "{outputs} outputs",

@@ -77,6 +77,12 @@ def gmc_inputs():
 
 def test_multiface_led_proposal(tmp_path):
     c = start(tmp_path, "LED")
+    # 2026-11-30 起箱体可用公司标准尺寸（320 宽）组合，B 面 8000 也拼得出；这里关掉组合，只用产品库登记的 640 宽，看一面阻断的情况
+    rules = c.get("/api/rules/LED").json()
+    content = rules["content"]
+    next(p for p in content["params"] if p["name"] == "standard_cabinet_sizes")["value"] = ""
+    assert c.post("/api/rules/LED", json={"content": content, "base_id": rules["id"], "reason": "只用产品库尺寸"}).status_code == 201
+    c.proposal = c.post(f"/api/projects/{c.project}/proposals", json={"name": "Wall-2", "business_line": "LED"}).json()["id"]
     v = put_inputs(c, gmc_inputs())
     # 示例箱体 640 宽：B 面 8000 拼不出（F3 阻断），用到箱体数的规则（CR-10 起功率、回路、接线都按箱体算）缺数，方案停在草稿；
     # A、C 面照样按面算出：各 72 箱、8 路回路（串接上限 10 决定）

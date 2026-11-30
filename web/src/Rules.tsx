@@ -217,6 +217,9 @@ function ParamRow({ p, L, changed, onChange }: { p: Param; L: (s?: string) => st
               </option>
             ))}
           </select>
+        ) : p.kind === "sizes" ? (
+          <input aria-label={L(p.label)} value={p.value ?? ""} placeholder="640x480, 640x640"
+            onChange={(e) => onChange({ ...p, value: e.target.value })} />
         ) : (
           <input type="number" step="any" aria-label={L(p.label)} className="num" value={p.value ?? ""}
             onChange={(e) => onChange({ ...p, value: e.target.value === "" ? null : Number(e.target.value) })} />

@@ -59,7 +59,29 @@ def _circled(n: int) -> str:
 def panels(d: dict) -> list[dict]:
     """图上的每一面（多面屏是展开总图里的每一面，单屏就是整张屏）：原点、尺寸、列宽、行高。"""
     return d.get("panels") or [{"id": "", "label": None, "x": 0, "y": 0, "width": d["width"], "height": d["height"],
-                                "cols": d["cols"], "col_w": d["col_w"], "rows": d["rows"]}]
+                                "cols": d["cols"], "col_w": d["col_w"], "col_widths": d.get("col_widths"), "rows": d["rows"]}]
+
+
+def columns(p: dict) -> list[tuple[int, int]]:
+    """每列的（左边 x 偏移, 列宽）；2026-11-30 前的图纸没有 col_widths，按同一列宽。"""
+    widths = p.get("col_widths") or [p["col_w"]] * p["cols"]
+    out, x = [], 0
+    for w in widths:
+        out.append((x, w))
+        x += w
+    return out
+
+
+def width_text(p: dict) -> str:
+    """总宽怎么来的：4480 = 640 × 7；混用列宽时 13440 = 640 × 20 + 320 × 2。"""
+    widths = p.get("col_widths") or [p["col_w"]] * p["cols"]
+    parts = []
+    for w in widths:
+        if parts and parts[-1][0] == w:
+            parts[-1][1] += 1
+        else:
+            parts.append([w, 1])
+    return " + ".join(f"{w} × {n}" for w, n in parts)
 
 
 def svg(d: dict, meta: dict, lang: str = "zh", layers: list[str] | None = None) -> str:
@@ -129,14 +151,14 @@ def svg(d: dict, meta: dict, lang: str = "zh", layers: list[str] | None = None) 
         if "dim" not in shown:  # 尺寸线：上方逐列 + 总宽，右侧逐行 + 总高
             continue
         y1, y2 = Y(py + ph) - 18, Y(py + ph) - 46
-        for c in range(p["cols"]):
-            xa, xb = X(px + c * p["col_w"]), X(px + (c + 1) * p["col_w"])
+        for cx, cw in columns(p):
+            xa, xb = X(px + cx), X(px + cx + cw)
             out.append(f'<g class="layer-dim"><line x1="{xa:.1f}" y1="{y1:g}" x2="{xb:.1f}" y2="{y1:g}" stroke="{MUTED}"/>'
                        f'<line x1="{xa:.1f}" y1="{y1 - 4:g}" x2="{xa:.1f}" y2="{y1 + 4:g}" stroke="{MUTED}"/>'
-                       f'<text x="{(xa + xb) / 2:.1f}" y="{y1 - 4:g}" font-size="9.5" text-anchor="middle" fill="{MUTED}">{p["col_w"]}</text></g>')
+                       f'<text x="{(xa + xb) / 2:.1f}" y="{y1 - 4:g}" font-size="9.5" text-anchor="middle" fill="{MUTED}">{cw}</text></g>')
         out.append(f'<g class="layer-dim"><line x1="{X(px)}" y1="{y2:g}" x2="{X(px + pw):.1f}" y2="{y2:g}" stroke="{NAVY}"/>'
                    f'<text x="{X(px + pw / 2):.1f}" y="{y2 - 5:g}" font-size="11.5" font-weight="700" text-anchor="middle" fill="{NAVY}">'
-                   f'{pw} = {p["col_w"]} × {p["cols"]}</text></g>')
+                   f'{pw} = {width_text(p)}</text></g>')
         x1, x2, y = X(px + pw) + 16, X(px + pw) + 70, py
         for h in p["rows"]:
             ya, yb = Y(y), Y(y + h)
@@ -308,9 +330,9 @@ def dxf(d: dict, meta: dict, lang: str = "zh") -> bytes:
     dim = {"dimtxt": th, "dimasz": th * 0.8, "dimexe": th * 0.5, "dimexo": th * 0.3, "dimgap": th * 0.3}
     for p in panels(d):  # 尺寸线按面画；多面屏每面上方写面的名字和尺寸
         px, py, pw, ph = p["x"], p["y"], p["width"], p["height"]
-        for c in range(p["cols"]):
-            msp.add_linear_dim(base=(px, py + ph + th * 4), p1=(px + c * p["col_w"], py + ph),
-                               p2=(px + (c + 1) * p["col_w"], py + ph), override=dim, dxfattribs={"layer": "AVP-DIM"}).render()
+        for cx, cw in columns(p):
+            msp.add_linear_dim(base=(px, py + ph + th * 4), p1=(px + cx, py + ph),
+                               p2=(px + cx + cw, py + ph), override=dim, dxfattribs={"layer": "AVP-DIM"}).render()
         msp.add_linear_dim(base=(px, py + ph + th * 9), p1=(px, py + ph), p2=(px + pw, py + ph), override=dim,
                            dxfattribs={"layer": "AVP-DIM"}).render()
         y = py

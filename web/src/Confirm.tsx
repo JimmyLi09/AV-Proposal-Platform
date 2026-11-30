@@ -63,7 +63,8 @@ export default function ConfirmInputs({ view, inputs, setInputs, onApply, error,
               const changed = JSON.stringify(inputs[d.name] ?? null) !== JSON.stringify(rev.inputs[d.name] ?? null);
               const needs = pending.includes(d.name);
               return (
-                <tr key={d.name} className={changed ? "changed" : needs ? "needs" : ""}>
+                <tr key={d.name} id={`field-${d.name}`}
+                  className={view.flow.focus?.fields.includes(d.name) ? "err-focus" : changed ? "changed" : needs ? "needs" : ""}>
                   <td className="strong">
                     {d.label} {d.unit && <span className="muted">({d.unit})</span>}
                   </td>

@@ -22,6 +22,7 @@
     {"name": "mains_v", "group": "Load budget 带载预算", "label": "Mains voltage 市电电压", "unit": "V", "value": 230, "status": "set", "source": "新加坡市电"},
     {"name": "load_factor", "group": "Load budget 带载预算", "label": "Continuous load factor 持续负载系数", "unit": "", "value": 0.85, "status": "set", "source": "Jimmy：先用 0.85，可以参考以前的数据"},
     {"name": "power_cable_mm2", "group": "Load budget 带载预算", "label": "Power cable size 电源线线径", "unit": "mm²", "value": 2.5, "status": "set", "options": [1.5, 2.5, 4], "source": "Thailand P1.8 接线图（3 × 2.5 mm²）"},
+    {"name": "standard_cabinet_sizes", "group": "Cabinet sizes 箱体尺寸", "label": "Combinable cabinet sizes 可组合箱体尺寸", "unit": "mm", "kind": "sizes", "value": "640x480, 640x640, 320x480, 320x640", "status": "set", "source": "2026-11-30 Jimmy：宽、高都可自由组合；产品库登记的尺寸优先，模组整除的才用，没登记的写待确定"},
     {"name": "chain_max", "group": "Load budget 带载预算", "label": "Max cabinets per power chain 每条电源线最多串接箱体", "unit": "个", "value": 10, "status": "set", "source": "Jimmy：按电源带载和箱体尺寸，最多 10–12 个，取 10"},
     {"name": "px_per_data_cable", "group": "Load budget 带载预算", "label": "Pixels per network port 每网口带载", "unit": "px", "value": 655360, "status": "set", "source": "厂家标称 655,360 = 1024 × 640（Absen 资料）；按公式 1000 Mbps × 93.6% ÷ 60 Hz ÷ 24 bit ≈ 650,000，MCTRL700 规格书约 650,000"},
     {"name": "data_grouping", "group": "Load budget 带载预算", "label": "Data grouping 网线分组", "unit": "", "value": "rows", "status": "review", "options": ["rows", "count"], "source": "默认按行整行（公司接线图做法，Thailand P1.8）；待 Jimmy 确认"},

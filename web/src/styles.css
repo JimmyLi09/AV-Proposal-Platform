@@ -146,6 +146,10 @@ label.check { font-weight: 400; }
 .conf-medium { background: #fdf1e6; color: #9a4a12; }
 .conf-low { background: #fde4e4; color: var(--red); }
 tr.needs td { background: #fffbf5; }
+/* 2026-11-30：出问题的位置标红（字段、规则行），「定位」滚到第一处 */
+tr.err-focus td, tr.err-row td { background: #fde2e2; }
+tr.err-focus td:first-child, tr.err-row td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+tr.err-focus input, tr.err-focus select { border-color: var(--red); outline: 1px solid var(--red); }
 .btn-primary.small { height: 30px; padding: 0 12px; }
 img.crop { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; align-self: flex-start; }
 
@@ -153,6 +157,9 @@ img.crop { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; b
 .svg-wrap svg { max-width: 100%; height: auto; }
 .tile.dashed { border-style: dashed; }
 .tile.manual { border-color: var(--orange); background: #fdf1e6; }
+.tile.err-row { border: 2px solid var(--red); background: #fde2e2; }
+.flash { animation: flash 0.4s ease-in-out 3; }
+@keyframes flash { 50% { box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.35); } }
 .tile-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .tile-edit .num { width: 110px; }
 .btn-primary.small { height: 28px; padding: 0 10px; }

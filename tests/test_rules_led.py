@@ -139,17 +139,37 @@ def test_f3_primary_cabinet_size_first(r):
     assert value(r["F3"], "cabinets_w") == 4760 and r["F3"]["status"] == "set"  # IC-25 的最大功率 / 电流是规格书真实值
 
 
+def only_library_sizes():
+    content = copy.deepcopy(CONTENT)
+    next(p for p in content["params"] if p["name"] == "standard_cabinet_sizes")["value"] = ""
+    return content
+
+
 def test_f3_blocks_when_cabinets_cannot_fill_width():
-    x = calc(width_mm=4800)  # 4800 是模组整数倍，但不是箱体宽 640 的整数倍（单屏时由 calculate 先替人选尺寸，见下）
-    assert x["F3"]["check"] == "BLOCK" and "拼不出" in x["F3"]["note"]
+    """只用产品库登记的 640 宽箱体（关掉组合）：4800 是模组整数倍但拼不出，F3 阻断并指出是屏宽。"""
+    x = calc(only_library_sizes(), width_mm=4800)  # 单屏时由 calculate 先替人选尺寸，见下
+    assert x["F3"]["check"] == "BLOCK" and "拼不出" in x["F3"]["note"] and x["F3"]["focus"] == ["width_mm"]
     assert x["F8"]["waiting"] == ["F3"]  # 下游规则说「等 F3」，不报错
     assert led.cabinet_choices({k: Decimal(str(v)) for k, v in fixture_input(width_mm=4800).items()
                                 if isinstance(v, (int, float))} | {"cabinet_sizes_mm": [[640, 480], [640, 640]]}) == {"width_mm": [4480, 5120]}
 
 
-def test_f3_blocks_when_cabinet_widths_differ():
+def test_cabinet_sizes_combine_freely():
+    """2026-11-30 Jimmy：640×480、640×640、320×480、320×640 等宽、高都可以自由组合，屏高按 160 模组算。
+    产品库没登记的尺寸也能用，写「待确定」。"""
+    x = calc(width_mm=4800, height_mm=2560)
+    assert x["F3"]["check"] is None and x["F3"]["trace"].startswith("cols 7 × 640 + 1 × 320 · rows 4 × 480 + 1 × 640")
+    assert "320×480、320×640 是公司标准尺寸、产品库没登记，待确定" in x["F3"]["trace"]
+    assert value(x["F3"], "cabinets") == 40 and value(x["F3"], "layout") == "28 x 640x480 + 7 x 640x640 + 4 x 320x480 + 1 x 320x640"
+    # 宽度不同的箱体也能拼
     x = calc(cabinet_sizes_mm=[[640, 480], [500, 500]])
-    assert x["F3"]["check"] == "BLOCK" and "同宽" in x["F3"]["note"]
+    assert x["F3"]["check"] is None
+
+
+def test_f3_blocks_when_height_cannot_be_made():
+    """800 = 5 块 160 模组：480、640 怎么组合都拼不出——阻断，并标出是屏高。"""
+    x = calc(height_mm=800)
+    assert x["F3"]["check"] == "BLOCK" and "屏高 800" in x["F3"]["note"] and x["F3"]["focus"] == ["height_mm"]
     assert "cabinets" in x["F8"]["missing"]  # 下游规则标缺失，不报错
 
 
@@ -330,8 +350,8 @@ def test_system_picks_a_size_and_finishes_the_calculation():
 
 
 def test_waiting_on_an_earlier_rule_names_the_rule():
-    """F3 阻断（不同宽的箱体）时，后面的规则说「等 F3」，不列 cabinets_w 这种变量名。"""
-    rules = {r["id"]: r for r in run(CONTENT, fixture_input(cabinet_sizes_mm=[[640, 480], [500, 500]]), CATALOG)["rules"]}
+    """F3 阻断（屏高拼不出）时，后面的规则说「等 F3」，不列 cabinets_w 这种变量名。"""
+    rules = {r["id"]: r for r in run(CONTENT, fixture_input(height_mm=800), CATALOG)["rules"]}
     assert rules["F3"]["check"] == "BLOCK"
     assert rules["F5"]["waiting"] == ["F3"]
 
@@ -412,14 +432,16 @@ def _p2_library():
 
 
 def test_snaps_to_the_module_then_to_the_cabinet():
-    """8SW Media Wall 13500 × 5920、P2 640 × 480：宽不是模组整数倍，高是模组整数倍但 480 高的箱体拼不出——两个都先选好，接着算完。"""
+    """8SW Media Wall 13500 × 5920、P2 640 × 480：宽不是模组整数倍，系统先选 13440（待确定）；
+    高 5920 = 37 块 160 模组，用 480、640 组合（11 × 480 + 1 × 640）正好拼出，不改（2026-11-30 Jimmy）。"""
     from app.rules.engine import calculate
 
     inputs = {k: v for k, v in fixture_input().items() if k not in ("module_w_mm", "module_h_mm", "cabinet_sizes_mm")}
     inputs |= {"pixel_pitch_mm": 2, "width_mm": 13500, "height_mm": 5920}
     out = calculate(CONTENT, _p2_library(), inputs, "P2-640x480")
-    assert out["auto"] == {"width_mm": {"from": 13500, "to": 13440, "options": [13440, 13760]},
-                           "height_mm": {"from": 5920, "to": 5760, "options": [5760, 6240]}}
+    assert out["auto"] == {"width_mm": {"from": 13500, "to": 13440, "options": [13440, 13760]}}
+    f3 = next(r for r in out["rules"] if r["id"] == "F3")
+    assert f3["trace"].startswith("cols 21 × 640 · rows 11 × 480 + 1 × 640")
     assert all(not r["missing"] and not r["error"] for r in out["rules"])
 
 
