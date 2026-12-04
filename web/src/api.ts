@@ -482,7 +482,7 @@ export type KbOverview = {
 };
 export type KbItem = {
   id: number;
-  kind: "product" | "template" | "project" | "rule";
+  kind: "product" | "template" | "project" | "rule" | "label";
   line: "LED" | "PJ";
   confidence: string;
   status: "pending" | "adopted" | "rejected";
@@ -493,6 +493,12 @@ export type KbItem = {
   decided_at: string | null;
   result: { target: string; version?: string } | null;
   labels: Record<string, string>;
+  // label（R2：从确认中学到的写法）
+  field?: string;
+  words?: string;
+  value?: number;
+  project?: string;
+  file?: string;
   // product
   model?: string;
   from_reference?: boolean;

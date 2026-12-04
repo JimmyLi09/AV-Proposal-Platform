@@ -5,6 +5,7 @@ import { conf } from "./Confirm";
 import { shapeLabel } from "./Faces";
 import { t } from "./i18n";
 import Unread from "./Unread";
+import Wordings from "./Wordings";
 import { fmtDate, lineLabel } from "./labels";
 
 const TYPES = ["projects", "specs", "drawings", "boq", "templates"];
@@ -80,6 +81,17 @@ function targetLabel(target: string) {
 }
 
 function describe(i: KbItem): { what: string; detail: React.ReactNode; to: string } {
+  if (i.kind === "label")
+    return {
+      what: t("kb.item.label", { words: i.words!, field: i.labels[i.field!] ?? i.field! }),
+      detail: (
+        <>
+          <div className="mono small">…{i.snippet}…</div>
+          <div className="muted small">{t("kb.item.labelWhy", { value: i.value!, project: i.project!, file: i.file! })}</div>
+        </>
+      ),
+      to: t("kb.to.recognition", { line: lineLabel(i.line) }),
+    };
   if (i.kind === "product")
     return {
       what: t("kb.item.product", { model: i.model! }),
@@ -229,6 +241,7 @@ export default function Knowledge() {
       </div>
 
       <Unread />
+      <Wordings />
 
       <section className="card">
         <h2>{t("kb.import.title")}</h2>
@@ -318,8 +331,8 @@ export default function Knowledge() {
                           <a href={`/api/kb/files/${i.source.id}`} target="_blank" rel="noreferrer">
                             {i.source.name}
                           </a>
-                        ) : "—"}
-                        {i.location && ` · ${i.location}`}
+                        ) : !i.location && "—"}
+                        {i.location && `${i.source ? " · " : ""}${i.location}`}
                       </td>
                       <td className="small">{d.to}</td>
                       <td>

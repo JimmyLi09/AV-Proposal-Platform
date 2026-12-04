@@ -1,11 +1,16 @@
 """上传后在后台读取文件（提取中），读完把结果写回数据库。"""
 from ..models import ExtractedField, SourceFile, utcnow
+from . import fields
 from .run import extract
 
 
 def read_files(state, file_ids: list[int]) -> None:
+    from ..recognition import load_extra  # 识别写法库（R3）：用最新版本
+
     for fid in file_ids:
         with state.Session() as db:
+            fields.EXTRA.clear()
+            fields.EXTRA.update(load_extra(db))
             f = db.get(SourceFile, fid)
             if f is None:
                 continue

@@ -214,6 +214,23 @@ class TemplateVersion(Base):
     author: Mapped[User | None] = relationship()
 
 
+class RecognitionVersion(Base):
+    """识别写法（开发清单 R2 / R3，2026-12-04）：每个字段额外认得的栏名写法，例「LED 屏宽度」→ 屏宽。
+    界面可改，每次保存整份另存新版本；从确认中学到的写法要人在资料库「学到的内容」里采用后才加进来。"""
+    __tablename__ = "recognition_versions"
+    __table_args__ = (UniqueConstraint("business_line", "version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_line: Mapped[str] = mapped_column(String(10))
+    version: Mapped[str] = mapped_column(String(20))
+    content: Mapped[dict] = mapped_column(JSON)  # {"labels": {"width_mm": ["LED 屏宽度", ...]}}
+    reason: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    author: Mapped[User | None] = relationship()
+
+
 class KbFile(Base):
     """资料库里的一份文件（CR-8）：原文件在资料库文件夹里，只读不改；这里只记读取结果，文字进全文索引 kb_fts。"""
     __tablename__ = "kb_files"

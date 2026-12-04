@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text as sql
 from sqlalchemy.orm import Session
 
+from .. import recognition
 from ..api import get_db, iso, require_user
 from ..i18n import stored, text, tr
 from ..models import KbFile, KbItem, KbProject, ProductLibraryVersion, RuleSetVersion, TemplateVersion, User, utcnow
@@ -154,6 +155,8 @@ def item_out(db: Session, i: KbItem, names: dict) -> dict:
                            "changed": f in p["changes"]} for f, v in p["values"].items()]}
     elif i.kind == "template":
         out = {"original": p["original"], "row": p["row"], "files": len(p["files"])}
+    elif i.kind == "label":  # R2：从确认中学到的写法
+        out = {"field": p["field"], "words": p["words"], "value": p["value"], "project": p["project"], "file": p["file"]}
     elif i.kind == "project":
         out = {"key": p["project_key"], "record": {k: p["record"][k] for k in ("line", "shape", "inputs", "actual")}}
     elif i.kind == "rule":
@@ -287,9 +290,10 @@ def undo_project(db: Session, i: KbItem, user: User) -> None:
 
 
 ADOPT = {"product": adopt_product, "template": adopt_template, "project": adopt_project,
-         "rule": lambda db, i, user: {"target": "rules"}}
-UNDO = {"product": undo_product, "template": undo_template, "project": undo_project, "rule": lambda db, i, user: None}
-AFTER = {"product": ("product",), "template": ("template",), "project": ("project", "rule"), "rule": ()}
+         "rule": lambda db, i, user: {"target": "rules"}, "label": recognition.adopt}
+UNDO = {"product": undo_product, "template": undo_template, "project": undo_project, "rule": lambda db, i, user: None,
+        "label": recognition.undo}
+AFTER = {"product": ("product",), "template": ("template",), "project": ("project", "rule"), "rule": (), "label": ()}
 
 
 @router.post("/items/{item_id}/{action}")

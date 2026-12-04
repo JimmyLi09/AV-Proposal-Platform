@@ -360,6 +360,8 @@
     "item": {
       "byArea": "数量按面积（area_m2）",
       "inFiles": "出现在 {n} 份 BOQ 里",
+      "label": "写法「{words}」→ {field}",
+      "labelWhy": "手改成 {value} 时在 {project} · {file} 的原文里找到",
       "product": "{model} 规格",
       "project": "以往项目：{key}",
       "rule": "规则参考：{rule}",
@@ -427,6 +429,7 @@
     "target": {
       "products": "产品库",
       "project": "项目记录",
+      "recognition": "识别写法库",
       "rules": "规则参考",
       "templates": "模板"
     },
@@ -434,6 +437,7 @@
       "product": "产品库 · {line}（替换示例值，生成新版本）",
       "productAdd": "产品库 · {line}（从参考型号表加入，生成新版本）",
       "project": "项目记录 · 相似项目、回归对比",
+      "recognition": "识别写法库 · {line}（生成新版本）",
       "rule": "规则 · 只作参考，不自动改",
       "template": "模板 · {line} BOQ 默认行（生成新版本）"
     },
@@ -991,6 +995,17 @@
     },
     "synced": "图纸、DXF 和 BOQ 都用这一份接线。",
     "title": "接线图"
+  },
+  "wordings": {
+    "field": "字段",
+    "history": "历史版本（{n}）",
+    "intro": "内置写法之外，每个字段还认得的栏名写法，用「|」隔开，例：LED 屏宽度 | Screen W。读到的值照样要在确认关确认。手改 02–04 的值时，系统会在原文里找它前面的写法，放进下面「学到的内容」，采用后自动加到这里。",
+    "placeholder": "例：LED 屏宽度 | Screen W",
+    "reason": "修改原因",
+    "save": "另存新版本",
+    "saved": "已保存为 {version}，之后读的文件生效（已读的文件在 02–04 点「重新解析」）",
+    "title": "识别写法库",
+    "words": "额外认得的写法"
   },
   "ws": {
     "addToLibrary": "加入产品库",
