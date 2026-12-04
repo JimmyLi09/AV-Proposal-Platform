@@ -207,7 +207,10 @@ export type MultiResult = {
   shape: string;
   totals: Record<string, number | number[]>;
   checks: { rule: string; check: string; text: string }[];
-  conflicts: { face: string; field: string; sources: (SourceValue & { fits: boolean; options: number[] })[] }[];
+  conflicts: {
+    face: string; field: string; sources: (SourceValue & { fits: boolean; options: number[] })[];
+    picked?: { value: number; src: string }; // D4：系统先选的那份（待确定，需人工复核）
+  }[];
   corners: { between: [string, string]; distance_m: number; result: string; resolution: string }[];
 };
 

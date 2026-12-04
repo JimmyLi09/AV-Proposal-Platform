@@ -149,10 +149,11 @@ def test_project_records_reference_projects_and_rule_comparison(c):
     # CR-10 起回路、电源线和 143 做出来的一致；网线默认按行整行 5 + 1，143 实际是 4 + 1；F11 按行要 5 口、示例控制器不够
     assert compare == {"area_m2": ("F1", 11.4688, 11.47, True), "circuits": ("F6", 4, 4, True),
                        "power_cables": ("F7", 5, 5, True), "data_runs": ("F9", 5, 4, False),
-                       "data_cables": ("F9", 6, 5, False), "controller_qty": ("F11", None, 1, False),
+                       "data_cables": ("F9", 6, 5, False), "controller_qty": ("F11", 2, 1, False),
                        "spare_modules": ("F10", 12, 12, True)}
     diffs = {i["name"]: (i["rule_id"], i["rule_value"], i["actual"]) for i in items(c, "rule")}
-    assert diffs == {"data_runs": ("F9", 5, 4), "data_cables": ("F9", 6, 5)}  # 规则算不出的（F11）不列
+    # 按行整行要 5 口：示例 SC-4 拆成 2 台（D1），143 实际 1 台
+    assert diffs == {"data_runs": ("F9", 5, 4), "data_cables": ("F9", 6, 5), "controller_qty": ("F11", 2, 1)}
 
     # 规则参考只记录，不改规则
     f9 = next(i for i in items(c, "rule") if i["name"] == "data_runs")

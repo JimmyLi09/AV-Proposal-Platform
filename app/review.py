@@ -32,6 +32,8 @@ def blockers(rev: Revision, out: dict, inputs: bool = True) -> list[str]:
     if inputs and out["pending"]:
         items.append(tr(f"还有 {len(out['pending'])} 个字段待确认", f"{len(out['pending'])} fields still need confirming"))
     result = out["result"]
+    if inputs and result:  # D4：资料对不上、系统先选的尺寸要人工复核（在 02–04 选定）后才能提交审批，不挡 05 → 06
+        items += [c["text"] for c in (result.get("multi") or {}).get("checks") or [] if c.get("review")]
     if rev.status not in ("calculated", *ws.LOCKED) or not result:
         # 算不完时说真正的原因（例：箱体拼不出、没有放得进进深的镜头），不只写「还没有算完」（2026-11-28）
         items += _stuck(result) or [tr("还没有算完（有缺少的输入或计算出错）", "Not fully calculated (missing inputs or a calculation error)")]

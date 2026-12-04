@@ -1,7 +1,7 @@
 """LED 业务线：尺寸吸附，以及步骤类规则（步骤写在代码里，只改参数）。"""
 import math
 import re
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 
 from ..i18n import text, tr
 from ..products.library import active, load_reference, name
@@ -282,14 +282,42 @@ def _sources(ctx: dict) -> Decimal:
     return ctx.get("signal_sources") or Decimal(1)  # CR-2：没填按 1 路算
 
 
+def _ceil(a, b) -> int:
+    """a ÷ b 向上取整（Decimal 的 // 是向零取整，不能用负号技巧）。"""
+    return int((Decimal(a) / Decimal(b)).to_integral_value(rounding=ROUND_CEILING))
+
+
+def _cards(p: dict, load: Decimal, runs: Decimal) -> int | None:
+    """本身带不动时要加装几张发送卡（H2 / H5 / H9 这类，2026-12-04 Jimmy）；够用 0；加满卡槽也不够或不能加卡 None。"""
+    cap, ports = Decimal(p["capacity_px"]), Decimal(p["ports"])
+    if load <= cap and runs <= ports:
+        return 0
+    if not (p.get("card_capacity_px") and p.get("card_ports") and p.get("card_slots")):
+        return None
+    need = max(_ceil(load - cap, p["card_capacity_px"]), _ceil(runs - ports, p["card_ports"]), 0)
+    return int(need) if need <= p["card_slots"] else None
+
+
 def integrated_pick(ctx: dict, catalog: dict) -> dict | None:
-    """处理器（含发送）：带载像素、网口、输入路数都够的第一台（首选在前）。输入路数没填的按待核对处理，不挡。"""
+    """处理器（含发送）：带载像素、网口、输入路数都够的第一台（首选在前）。输入路数没填的按待核对处理，不挡。
+    先找本身就够的；都不够再找加装发送卡后够的（返回的产品带 cards = 张数）。"""
     load, runs, sources = ctx["total_pixels"], ctx["data_runs"], _sources(ctx)
-    for p in catalog.get("processors", []):
-        if (p.get("sending") and load <= p["capacity_px"] and runs <= p["ports"]
-                and (p.get("inputs") is None or sources <= p["inputs"])):
-            return p
+    fits = [(p, _cards(p, load, runs)) for p in catalog.get("processors", [])
+            if p.get("sending") and (p.get("inputs") is None or sources <= p["inputs"])]
+    for want_cards in (False, True):
+        for p, n in fits:
+            if n is not None and bool(n) == want_cards:
+                return p | {"cards": n}
     return None
+
+
+def _with_cards(p: dict) -> tuple[Decimal, Decimal, str, str]:
+    """加卡后的带载、网口，以及中英文说明。"""
+    n = p.get("cards") or 0
+    cap = Decimal(p["capacity_px"]) + n * Decimal(p.get("card_capacity_px") or 0)
+    ports = Decimal(p["ports"]) + n * Decimal(p.get("card_ports") or 0)
+    model = p.get("card_model") or tr("发送卡", "sending card")
+    return cap, ports, tr(f"，加装 {n} 张 {model}" if n else "", f", plus {n} × {model}" if n else "")
 
 
 def _load(load: Decimal, cap) -> str:
@@ -302,7 +330,7 @@ def controller_pick(ctx: dict, catalog: dict) -> dict:
     产品库里有够用的处理器（含发送）时，不再单独配控制器（CR-2）。"""
     load, runs = ctx["total_pixels"], ctx["data_runs"]
     if p := integrated_pick(ctx, catalog):
-        cap, ports = Decimal(p["capacity_px"]), Decimal(p["ports"])
+        cap, ports, cards = _with_cards(p)
         return {
             "outputs": {
                 "controller": tr(f"已包含在处理器 {p['model']} 里", f"Included in processor {p['model']}"),
@@ -310,10 +338,10 @@ def controller_pick(ctx: dict, catalog: dict) -> dict:
                 "load_mp": load / 1_000_000, "capacity_mp": cap / 1_000_000, "ports_used": runs, "ports": ports,
             },
             "check": "PASS",
-            "note": tr(f"处理器 {p['model']} 含发送，不单独配控制器",
-                       f"Processor {p['model']} has sending built in; no separate controller"),
-            "trace": tr(f"含发送：{_load(load, cap)}，{_n(runs)} 路 ≤ {_n(ports)} 口",
-                        f"With sending: {_load(load, cap)}, {_n(runs)} runs ≤ {_n(ports)} ports"),
+            "note": tr(f"处理器 {p['model']} 含发送{cards}，不单独配控制器",
+                       f"Processor {p['model']} has sending built in{cards}; no separate controller"),
+            "trace": tr(f"含发送{cards}：{_load(load, cap)}，{_n(runs)} 路 ≤ {_n(ports)} 口",
+                        f"With sending{cards}: {_load(load, cap)}, {_n(runs)} runs ≤ {_n(ports)} ports"),
             "sample": p.get("sample", False),
         }
     for c in catalog.get("controllers", []):
@@ -332,6 +360,27 @@ def controller_pick(ctx: dict, catalog: dict) -> dict:
                             f"{fmt(load)} ≤ {fmt(cap)}, and {_n(runs)} runs ≤ {_n(ports)} ports"),
                 "sample": c.get("sample", False),
             }
+    # D1（2026-12-04 Jimmy）：一台带不动时按 N 台拆分，台数最少的那款（同样台数按产品库顺序），写待确定
+    split = [(c, max(_ceil(load, c["capacity_px"]), _ceil(runs, c["ports"])))
+             for c in catalog.get("controllers", [])]
+    if split:
+        c, n = min(split, key=lambda x: x[1])
+        n = Decimal(n)
+        cap, ports = n * Decimal(c["capacity_px"]), n * Decimal(c["ports"])
+        return {
+            "outputs": {"controller": c["model"], "controller_id": c.get("id"), "controller_qty": Decimal(n),
+                        "load_mp": load / 1_000_000, "capacity_mp": cap / 1_000_000, "ports_used": runs, "ports": ports},
+            "check": "NOTE",
+            "note": tr(f"待确定：一台带不动（需要 {fmt(load)} px、{_n(runs)} 口），按 {_n(n)} 台 {c['model']} 拆分，"
+                       "请复核每台带哪几路",
+                       f"To be confirmed: one unit is not enough ({fmt(load)} px, {_n(runs)} ports needed); split across "
+                       f"{_n(n)} × {c['model']}, check which runs each unit drives"),
+            "trace": tr(f"{_n(n)} 台 × {fmt(Decimal(c['capacity_px']))} = {fmt(cap)} ≥ {fmt(load)}，"
+                        f"{_n(n)} × {_n(Decimal(c['ports']))} = {_n(ports)} 口 ≥ {_n(runs)} 路",
+                        f"{_n(n)} × {fmt(Decimal(c['capacity_px']))} = {fmt(cap)} ≥ {fmt(load)}, "
+                        f"{_n(n)} × {_n(Decimal(c['ports']))} = {_n(ports)} ports ≥ {_n(runs)} runs"),
+            "sample": True,
+        }
     return {"check": "BLOCK", "note": tr(f"没有带载和网口都够的控制器：需要 {fmt(load)} px、{_n(runs)} 口",
                                          f"No controller with enough load and ports: needs {fmt(load)} px, {_n(runs)} ports"),
             "sample": True}
@@ -344,17 +393,18 @@ def processor_pick(ctx: dict, catalog: dict) -> dict:
     need = ctx.get("processor_outputs")
     notes = [] if "signal_sources" in ctx else [tr("信号源数量没填，按 1 路计算", "Signal sources not filled in; 1 assumed")]
     if p := integrated_pick(ctx, catalog):
-        cap = Decimal(p["capacity_px"])
+        cap, ports, cards = _with_cards(p)
         if load / cap > Decimal("0.9"):
             notes.append(tr("负载超过 90 %，余量偏小", "Load above 90 %; little headroom"))
         if p.get("inputs") is None:
             notes.append(tr("输入路数待核对规格书", "Input count to be checked against the datasheet"))
         return {
             "outputs": {"processor": p["model"], "processor_id": p.get("id"), "processor_qty": Decimal(1),
-                        "processor_sending": True},
+                        "processor_sending": True, "sending_cards": Decimal(p["cards"]),
+                        "sending_card": p.get("card_model") or ""},
             "check": "NOTE" if notes else None, "note": tr("；", "; ").join(notes),
-            "trace": tr(f"含发送：{_load(load, cap)}，{_n(runs)} 路 ≤ {_n(Decimal(p['ports']))} 口，{_n(sources)} 路信号源",
-                        f"With sending: {_load(load, cap)}, {_n(runs)} runs ≤ {_n(Decimal(p['ports']))} ports, "
+            "trace": tr(f"含发送{cards}：{_load(load, cap)}，{_n(runs)} 路 ≤ {_n(ports)} 口，{_n(sources)} 路信号源",
+                        f"With sending{cards}: {_load(load, cap)}, {_n(runs)} runs ≤ {_n(ports)} ports, "
                         f"{_n(sources)} signal sources"),
             "sample": p.get("sample", False),
         }
@@ -393,7 +443,7 @@ STEPS = {
     "controller_pick": (controller_pick, ["total_pixels", "data_runs"],
                         ["controller", "controller_id", "controller_qty", "load_mp", "capacity_mp", "ports_used", "ports"]),
     "processor_pick": (processor_pick, ["total_pixels", "data_runs"],
-                       ["processor", "processor_id", "processor_qty", "processor_sending"]),
+                       ["processor", "processor_id", "processor_qty", "processor_sending", "sending_cards", "sending_card"]),
 }
 
 
@@ -471,6 +521,8 @@ def catalog(library: dict, cabinet: dict | None) -> dict:
         "processors": [{"id": p["id"], "model": name(p), "inputs": p.get("inputs"), "max_px": p.get("max_px"),
                         "outputs": p.get("outputs"),
                         "sending": bool(p.get("sending")), "capacity_px": p.get("capacity_px"), "ports": p.get("ports"),
+                        "card_model": p.get("card_model"), "card_capacity_px": p.get("card_capacity_px"),
+                        "card_ports": p.get("card_ports"), "card_slots": p.get("card_slots"),
                         "sample": p.get("sample", False)}
                        for p in active(library, "processor")
                        if (p.get("sending") and p.get("capacity_px") and p.get("ports")) or (p.get("inputs") and p.get("max_px"))],
@@ -514,6 +566,10 @@ def boq(values: dict, cabinet: dict | None, inputs: dict, library: dict, manual:
         add(values["processor_id"], tr("视频处理器（含发送）", "Video processor with sending") if values.get("processor_sending")
             else tr("视频处理器", "Video processor"), products[values["processor_id"]]["model"],
             values["processor_qty"], tr("台", "units"), tr(f"{sources} 路信号源，F13", f"{sources} signal sources, F13"), "F13")
+        if values.get("sending_cards"):  # H2 / H5 / H9 加装的发送卡
+            add(f"{values['processor_id']}:card", tr("发送卡（加装在处理器里）", "Sending card (in the processor)"),
+                values.get("sending_card") or "—", values["sending_cards"], tr("张", "pcs"),
+                tr("处理器本身带不动，按带载 / 网口加卡，F13", "Added for load / ports, F13"), "F13", name="sending_cards")
     if values.get("circuits") is not None:
         c = values["circuits"]
         add("power_cable", tr("电源线", "Power cable"), "—", values.get("power_cables"), tr("路", "runs"),
@@ -570,7 +626,8 @@ def suggest(values: dict, inputs: dict, library: dict) -> list[dict]:
     """CR-2：产品库里没有够用的处理器 / 控制器时，从参考型号表给出建议型号（未入库，数值待核对规格书）。
     第一款够用的标「推荐」，再大的标「余量大」，不够的写明哪里不够；由人选，点一下加进产品库。"""
     load, runs = values.get("total_pixels"), values.get("data_runs")
-    if load is None or runs is None or (values.get("controller_qty") is not None and values.get("processor_id")):
+    qty = values.get("controller_qty")
+    if load is None or runs is None or (qty is not None and qty <= 1 and values.get("processor_id")):  # 拆成几台时也给单台建议
         return []
     in_library, sources = {p["id"] for p in library["products"]}, inputs.get("signal_sources") or 1
     out, found = [], False
@@ -619,7 +676,8 @@ def diagram(values: dict, boq_lines: list[dict], inputs: dict, cabinet: dict | N
         nodes["processor"] = missing | {"title": tr("视频处理器", "Video processor"), "detail": hint or tr(
             "F13 未选出（缺输入或产品库没有合适的）", "F13 not selected (missing inputs or nothing suitable in the library)")}
     # 用处理器（含发送）时不画控制器；处理器、控制器都没有而有建议的一体机时，也只画三个框
-    if not sending and not (nodes["processor"]["supply"] == "missing" and hint):
+    # 控制器在 BOQ 里（例：一台带不动拆成几台，D1）就一定画出来
+    if not sending and (values.get("controller_id") in products or not (nodes["processor"]["supply"] == "missing" and hint)):
         nodes["controller"] = {"title": tr("控制器", "Controller"), "model": products[values["controller_id"]]["model"],
                                "qty": values["controller_qty"],
                                "detail": tr(f"{values['ports']} 口", f"{values['ports']} ports") + f" · {values['capacity_mp']:.1f} MP",

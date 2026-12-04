@@ -125,7 +125,10 @@ def test_multiface_led_proposal(tmp_path):
     conflict["faces"][0] |= {"width_mm": None, "width_sources": [{"src": "平面图", "kind": "plan", "value": 5600},
                                                                  {"src": "LED 立面图", "kind": "elevation", "value": 5760}]}
     v = put_inputs(c, conflict)
-    assert v["rev"]["status"] == "confirming" and v["result"]["multi"]["conflicts"][0]["face"] == "A"
+    # D4：先按 LED 立面图 5760 算（待确定），不挡 05；提交审批前要人工复核选定
+    assert v["result"]["multi"]["conflicts"][0]["picked"] == {"value": 5760, "src": "LED 立面图"}
+    assert v["rev"]["status"] != "confirming" and v["flow"]["gates"]["02-04"] == ""
+    assert any("需人工复核" in b for b in v["blockers"])
 
 
 def test_upgrade_adds_the_s5_output_limit_as_a_new_rule_version(tmp_path):

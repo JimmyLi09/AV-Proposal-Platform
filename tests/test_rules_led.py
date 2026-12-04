@@ -96,6 +96,8 @@ def test_royal_plaza_golden(r):
         assert [value(m["F9"], "data_runs"), value(m["F9"], "data_cables")] == [x["data_runs"], x["data_cables"]], mode
         assert value(m["F9"], "data_runs_count") == e["F9_by_mode"]["count"]["data_runs"]  # 两种模式都显示「按箱数最少」
         assert m["F11"]["check"] == x["F11"]["check"], mode
+        if "controller_qty" in x["F11"]:
+            assert value(m["F11"], "controller_qty") == x["F11"]["controller_qty"], mode
         if "W1_data_groups_cabinets" in x:
             assert value(m["W1"], "data_group_sizes") == x["W1_data_groups_cabinets"]
             assert value(m["W1"], "data_jumpers") == x["data_jumpers"]
@@ -232,10 +234,37 @@ def test_f10_spare_modules_has_no_float_error():
     assert value(x["F10"], "spare_modules") == 7
 
 
-def test_f11_blocks_when_controller_too_small():
+def test_f11_splits_when_one_controller_is_not_enough():
+    """D1（2026-12-04 Jimmy）：一台带不动时按台数最少的那款拆成几台，写待确定；一台控制器都没有才阻断。"""
     library = copy.deepcopy(LIBRARY)
     next(p for p in library["products"] if p["id"] == "SC-4")["ports"] = 3  # SC-2 带载也不够
     x = {r["id"]: r for r in run(CONTENT, fixture_input(), led.catalog(library, IC25))["rules"]}
+    assert x["F11"]["check"] == "NOTE" and value(x["F11"], "controller_qty") == 2 and value(x["F11"], "controller") == "Sample SC-4"
+    assert x["F11"]["note"].startswith("待确定：一台带不动") and "2 台 × 2,300,000 = 4,600,000" in x["F11"]["trace"]
+    library["products"] = [p for p in library["products"] if p["category"] != "controller"]
+    x = {r["id"]: r for r in run(CONTENT, fixture_input(), led.catalog(library, IC25))["rules"]}
+    assert x["F11"]["check"] == "BLOCK"
+
+
+def test_h_series_adds_sending_cards():
+    """2026-12-04 Jimmy：NovaStar H2 / H5 / H9 可以加装发送卡；本身带不动时按带载 / 网口加卡（不超过卡槽数），BOQ 列出发送卡。"""
+    from app.rules.engine import calculate
+
+    library = copy.deepcopy(LIBRARY)
+    library["products"] = [p for p in library["products"] if p["category"] not in ("controller", "processor")]
+    library["products"].append({"id": "H2", "category": "processor", "brand": "NovaStar", "model": "H2", "status": "approved",
+                                "scenes": ["indoor"], "sending": True, "capacity_px": 1_300_000, "ports": 2, "inputs": 4,
+                                "card_model": "H_16xRJ45 sending card", "card_capacity_px": 650_000, "card_ports": 1,
+                                "card_slots": 4})
+    out = calculate(CONTENT, library, fixture_input(), "IC-25")
+    x = {r["id"]: r for r in out["rules"]}
+    # 1.84 MP、5 路：本身 1.3 MP / 2 口；加卡要 ceil(0.54 / 0.65) = 1、ceil(3 / 1) = 3 → 3 张
+    assert value(x["F13"], "sending_cards") == 3 and "加装 3 张 H_16xRJ45 sending card" in x["F13"]["trace"]
+    assert value(x["F11"], "controller_qty") == 0
+    card = next(r for r in out["boq"] if r["key"] == "H2:card")
+    assert card["qty"] == 3 and card["model"] == "H_16xRJ45 sending card"
+    library["products"][-1]["card_slots"] = 2  # 卡槽不够：不选它
+    x = {r["id"]: r for r in calculate(CONTENT, library, fixture_input(), "IC-25")["rules"]}
     assert x["F11"]["check"] == "BLOCK"
 
 

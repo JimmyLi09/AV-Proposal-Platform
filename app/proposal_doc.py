@@ -131,7 +131,9 @@ def _risks(prop: Proposal, v: dict, template: dict) -> list[str]:
                       f"{m['rule']} {m['title']}: rule value {m['rule_display']}, set manually to {m['display']} ({m['reason']})."))
     for r in result.get("rules") or []:
         if r.get("check") == "NOTE":
-            out.append(tr(f"{r['id']} {r['title']}：{r['display']}", f"{r['id']} {r['title']}: {r['display']}"))
+            # 待确定的（例：控制器按几台拆分，D1）写原因，其余写结果
+            shown = r["note"] if (r.get("note") or "").startswith(tr("待确定", "To be confirmed")) else r["display"]
+            out.append(tr(f"{r['id']} {r['title']}：{shown}", f"{r['id']} {r['title']}: {shown}"))
     for c in (result.get("multi") or {}).get("checks") or []:
         if c.get("check") == "NOTE":
             out.append(c["text"])

@@ -68,8 +68,9 @@ def test_controller_too_small_blocks():
     library = copy.deepcopy(LIBRARY)
     product(library, "SC-4")["capacity_px"] = 1_000_000  # SC-2 只有 1.3 MP，也不够 1.84 MP
     out = calculate(RULES, library, INPUT)
-    assert rules_by_id(out)["F11"]["check"] == "BLOCK"
-    assert not any(line["item"].startswith("Controller") for line in out["boq"])
+    # D1（2026-12-04）：一台带不动按 2 台拆分（待确定），BOQ 写 2 台
+    assert rules_by_id(out)["F11"]["check"] == "NOTE"
+    assert next(line for line in out["boq"] if line["key"] == "SC-4")["qty"] == 2
 
 
 # ---- 产品库校验 ----
@@ -156,7 +157,7 @@ def test_library_edit_makes_new_version_and_controller_block(client):
     assert v["library_version"] == "v1.0" and v["flow"]["upgrades"] == {"library": "v1.1"}  # 建项时绑定（CR-9），手动升级
     v = client.post(f"/api/proposals/{client.proposal}/upgrade", json={"parts": ["library"]}).json()
     assert v["library_version"] == "v1.1"
-    assert rules_by_id(v["result"])["F11"]["check"] == "BLOCK"
+    assert rules_by_id(v["result"])["F11"]["check"] == "NOTE"  # 一台带不动按几台拆分（D1）
 
     stale = client.post("/api/products/LED", json={"base_id": lib["id"], "reason": "x", "content": content})
     assert stale.status_code == 409

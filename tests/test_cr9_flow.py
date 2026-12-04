@@ -69,8 +69,9 @@ def test_royal_plaza_end_to_end(tmp_path):
     assert v["flow"]["reached"] == 2 and v["rev"]["rev_no"] == 1 and v["flow"]["pull"]["changed"] == []
     assert row(c, base)["stage"] == 2 and row(c, base)["version"] == "v1（草稿）"
 
-    # 05：默认按行整行要 5 个网口，示例 SC-4 只有 4 口 → 不能往下走；把建议型号加进产品库、升级这个方案的产品库后可以
-    assert v["flow"]["gates"]["05"].startswith("F11")
+    # 05：默认按行整行要 5 个网口，示例 SC-4 只有 4 口 → 按 2 台拆分（待确定，D1 2026-12-04），不挡；
+    # 把建议型号加进产品库、升级这个方案的产品库后用一台 VX600
+    assert v["flow"]["gates"]["05"] == "" and value(v, "controller_qty") == 2
     assert c.post("/api/products/LED/reference", json={"id": "VX600"}).status_code == 201
     v = c.post(f"{base}/upgrade", json={"parts": ["library"]}).json()
     assert v["flow"]["gates"]["05"] == "" and v["library_version"] == "v1.1"
