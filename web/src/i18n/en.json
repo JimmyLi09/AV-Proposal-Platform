@@ -901,6 +901,25 @@
     "whenMissing": "Automatically when the drawings grade is not A (projection)",
     "whenValue": "When this rule result has a value"
   },
+  "unread": {
+    "counts": "{total} files: grade A {a} · grade B {b} · not recognised {c}",
+    "file": "File",
+    "hide": "Hide",
+    "hints": "Size-like wordings in the text",
+    "intro": "Project files that were read but no size was found (grade C), or that failed to read. On the right are size-like wordings found in the text: tell me the ones that keep coming up so they can be added. View only; originals are not changed.",
+    "lines": {
+      "LED": "LED",
+      "PJ": "Projection",
+      "all": "All"
+    },
+    "method": "Read by",
+    "noNumbers": "Text was read, but nothing that looks like a size",
+    "noText": "No text at all (probably a picture or render)",
+    "none": "No unrecognised files.",
+    "project": "Project",
+    "show": "Show text",
+    "title": "Files nothing was recognised in"
+  },
   "versions": {
     "by": "By",
     "date": "Date",

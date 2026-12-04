@@ -281,3 +281,6 @@ a.btn-primary, a.btn-outline { display: inline-flex; align-items: center; text-d
 .clauses td:nth-child(1), .clauses td:nth-child(2) { width: 38%; }
 .clauses textarea { width: 100%; box-sizing: border-box; }
 .value-chip { display: inline-flex; margin: 0 12px 6px 0; white-space: nowrap; }
+
+/* R1「没认出来」清单：读到的原文 */
+.read-text { white-space: pre-wrap; max-height: 240px; overflow: auto; font-size: 12px; background: #f7f5f0; padding: 8px; margin: 0; }
