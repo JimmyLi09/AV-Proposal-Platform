@@ -4,6 +4,7 @@ import { optionLabel } from "./Calc";
 import { conf } from "./Confirm";
 import { shapeLabel } from "./Faces";
 import { t } from "./i18n";
+import Unread from "./Unread";
 import { fmtDate, lineLabel } from "./labels";
 
 const TYPES = ["projects", "specs", "drawings", "boq", "templates"];
@@ -226,6 +227,8 @@ export default function Knowledge() {
           </div>
         ))}
       </div>
+
+      <Unread />
 
       <section className="card">
         <h2>{t("kb.import.title")}</h2>
