@@ -295,16 +295,20 @@ def test_upgrade_adds_combinable_cabinet_sizes(tmp_path):
 
 def test_mixed_cabinet_widths_drawing_and_error_focus(tmp_path):
     """4800 × 2560：7 列 640 + 1 列 320，拼接图按真实列宽画、尺寸线写清楚；
-    控制器带不动（按行分网线，示例库 SC-4 不够）时，05 标出出问题的规则 F11（2026-11-30 Jimmy：不对的地方要 highlight）。"""
+    阻断的规则（含多面屏的面）和它指出的字段在 flow.focus 里，界面标红（2026-11-30 Jimmy：不对的地方要 highlight）。"""
+    from app import flow
+
+    stuck = {"result": {"rules": [{"id": "F3", "check": "BLOCK", "focus": ["height_mm"], "missing": []}],
+                        "faces": [{"id": "B", "rules": [{"id": "F11", "error": "x", "missing": []}]}]}}
+    rev = type("Rev", (), {"inputs": {}, "input_meta": {}, "pulled": False})()
+    got = flow.focus(rev, stuck)
+    assert got["rules"] == ["F3", "B:F11"] and "height_mm" in got["fields"]
     from conftest import count_grouping
 
     with TestClient(create_app(tmp_path)) as c:
         user = c.post("/api/users", json={"name": "Jimmy", "role": "PM"}).json()
         c.post("/api/session", json={"user_id": user["id"]})
         pid = c.post("/api/projects", json={"name": "Mixed", "client": "x"}).json()["id"]
-        prop = c.post(f"/api/projects/{pid}/proposals", json={"name": "Rows", "business_line": "LED"}).json()["id"]
-        v = c.put(f"/api/proposals/{prop}/inputs", json={"inputs": SAMPLE["input"]}).json()
-        assert v["flow"]["focus"]["rules"] == ["F11"], v["flow"]["focus"]
         count_grouping(c.app)
         prop = c.post(f"/api/projects/{pid}/proposals", json={"name": "LED", "business_line": "LED"}).json()["id"]
         v = c.put(f"/api/proposals/{prop}/inputs", json={"inputs": SAMPLE["input"] | {"width_mm": 4800, "height_mm": 2560}}).json()

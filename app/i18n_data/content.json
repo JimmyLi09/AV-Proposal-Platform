@@ -894,5 +894,21 @@
   "2026-11-30 Jimmy：宽、高都可自由组合；产品库登记的尺寸优先，模组整除的才用，没登记的写待确定": {
     "zh": "2026-11-30 Jimmy：宽、高都可自由组合；产品库登记的尺寸优先，模组整除的才用，没登记的写待确定",
     "en": "2026-11-30 Jimmy: widths and heights can be combined freely; sizes listed for the cabinet come first, only sizes the module divides are used, unlisted ones are marked to be confirmed"
+  },
+  "Extra sending card 加装发送卡型号": {
+    "zh": "加装发送卡型号",
+    "en": "Extra sending card"
+  },
+  "Card load 每张发送卡带载 px": {
+    "zh": "每张发送卡带载 px",
+    "en": "Card load px"
+  },
+  "Card ports 每张发送卡网口数": {
+    "zh": "每张发送卡网口数",
+    "en": "Card ports"
+  },
+  "Card slots 最多加装几张": {
+    "zh": "最多加装几张",
+    "en": "Card slots"
   }
 }

@@ -86,8 +86,9 @@ def test_gmc_checks_and_supplier_count():
     assert ("NOTE", "规则算出数据线 27 根，参考资料是 31 根") in texts["S3"]
 
 
-def test_gmc_side_width_conflict_blocks_until_chosen():
-    """S7：同一尺寸在不同资料里不一样 → 阻断，列出是否模组整数倍和吸附选项；选定后和平面图墙宽不同时提示。"""
+def test_gmc_side_width_conflict_picks_the_elevation_first():
+    """S7：同一尺寸在不同资料里不一样 → 列出是否模组整数倍和吸附选项；D4（2026-12-04 Jimmy）起不再阻断：
+    先按 LED 立面图 5760 算（待确定，需人工复核）；人选定后和平面图墙宽不同时提示。"""
     case = CASES["led_gmc_u_shape"]
     sources = [{"src": "平面图", "kind": "plan", "value": 5600}, {"src": "LED 立面图", "kind": "elevation", "value": 5760},
                {"src": "规格表", "kind": "spec", "value": 3040}]
@@ -97,7 +98,10 @@ def test_gmc_side_width_conflict_blocks_until_chosen():
             f["width_sources"], f["width_mm"] = sources, None
     out = calculate(LED_RULES, led_library(), inputs)
     s7 = check(out, "S7")
-    assert s7["check"] == "BLOCK" and out["faces"] == [] and out["multi"]["totals"] == {}
+    assert s7["check"] == "NOTE" and out["multi"]["totals"]
+    assert [f["width_mm"] for f in out["faces"] if f["id"] in ("A", "C")] == [5760, 5760]
+    reviews = [c["text"] for c in out["multi"]["checks"] if c.get("review")]
+    assert reviews[0] == "A 面宽：3 份资料对不上，系统先按LED 立面图 5760 算（待确定，需人工复核：在 02–04 选定）"
     conflict = out["multi"]["conflicts"][0]
     assert (conflict["face"], conflict["field"]) == ("A", "width_mm")
     assert [(s["value"], s["fits"], s["options"]) for s in conflict["sources"]] == [

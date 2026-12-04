@@ -113,8 +113,9 @@
           ],
           "data_jumpers": 30,
           "F11": {
-            "check": "BLOCK",
-            "reason": "SC-4 has 4 ports, 5 runs needed",
+            "check": "NOTE",
+            "reason": "SC-4 has 4 ports, 5 runs needed -> split across 2 x SC-4, to be confirmed (Jimmy D1, 2026-12-04; was BLOCK)",
+            "controller_qty": 2,
             "suggest": "VX600"
           }
         },
@@ -402,7 +403,7 @@
         "led_elevation": 5760,
         "spec_table": 3040
       },
-      "expect": "S7 BLOCK until chosen; 5600 -> snap options 5440/5760; 3040 -> snap options 2880/3200"
+      "expect": "S7: led_elevation 5760 used first, to be confirmed, manual review before submitting (Jimmy D4, 2026-12-04; was BLOCK until chosen); 5600 -> snap options 5440/5760; 3040 -> snap options 2880/3200"
     },
     "expect": {
       "per_face": {

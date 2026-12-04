@@ -35,8 +35,9 @@ def test_every_device_and_cable_in_diagram_is_in_boq():
 
 
 def test_diagram_follows_boq_and_flags_a_blocked_controller():
+    # 2026-12-04（D1）起一台带不动按几台拆分；产品库里一台控制器都没有时 F11 才阻断
     library = copy.deepcopy(LIBRARY)
-    next(p for p in library["products"] if p["id"] == "SC-4")["capacity_px"] = 1_000_000
+    library["products"] = [p for p in library["products"] if p["category"] != "controller"]
     d = calculate(RULES, library, SAMPLE["input"])["diagram"]
     assert d["nodes"]["controller"]["supply"] == "missing"
     assert any("控制器" in u for u in d["unmatched"])

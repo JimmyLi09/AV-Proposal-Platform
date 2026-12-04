@@ -160,7 +160,8 @@ def refresh_status(db: Session, prop: Proposal, rev=None) -> None:
         rev.status = "confirming"
         return
     _, result = compute(db, prop, rev)
-    if result and result.get("multi", {}).get("conflicts"):  # 多面屏 S7：资料对不上，选定前不能计算
+    # 多面屏 S7：资料对不上。D4（2026-12-04）起系统先选一份接着算（待确定），没选出的才挡
+    if result and multiface.unpicked(result.get("multi", {}).get("conflicts")):
         rev.status = "confirming"
         return
     complete = result and result["rules"] and not any(r["missing"] or r["error"] for r in result["rules"])

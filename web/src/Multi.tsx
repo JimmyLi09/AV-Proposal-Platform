@@ -187,6 +187,10 @@ export function Conflicts({ view, onUse }: { view: WorkspaceView; onUse: (face: 
       <p className="warn">{t("multi.conflictsIntro")}</p>
       {m.conflicts.map((c) => (
         <div key={`${c.face}${c.field}`} className="table-wrap">
+          {c.picked && (
+            // D4（2026-12-04）：系统先按图纸那份算（待确定），要人在这里选定后才能提交审批
+            <p className="warn">{t("multi.picked", { src: c.picked.src, value: c.picked.value })}</p>
+          )}
           <table>
             <thead>
               <tr>
@@ -199,7 +203,7 @@ export function Conflicts({ view, onUse }: { view: WorkspaceView; onUse: (face: 
             </thead>
             <tbody>
               {c.sources.map((s, i) => (
-                <tr key={i}>
+                <tr key={i} className={c.picked?.value === s.value && c.picked?.src === s.src ? "warn-focus" : ""}>
                   <td>{s.src}</td>
                   <td>{t(`faces.kinds.${s.kind}`)}</td>
                   <td>{s.value}</td>

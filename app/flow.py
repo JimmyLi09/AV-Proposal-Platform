@@ -17,7 +17,7 @@ from . import workspace as ws
 from .api import get_db, iso, require_user
 from .i18n import tr
 from .models import Project, Proposal, Revision, User, utcnow
-from .rules import led
+from .rules import led, multiface
 from .rules.engine import calculate
 from .versions import latest
 
@@ -121,7 +121,7 @@ def gate_inputs(db: Session, prop: Proposal, rev: Revision, out: dict) -> str:
     for name in set(result.get("choices") or {}) - set(result.get("auto") or {}):  # 系统已先选的不挡（待确定）
         return tr(f"{_input_label(defs, name)} {rev.inputs.get(name)} 不是模组整数倍，先选吸附值",
                   f"{_input_label(defs, name)} {rev.inputs.get(name)} is not a module multiple: pick a snap value first")
-    if conflicts := (result.get("multi") or {}).get("conflicts"):
+    if conflicts := multiface.unpicked((result.get("multi") or {}).get("conflicts")):
         return tr(f"{len(conflicts)} 处尺寸几份资料对不上，先选定", f"{len(conflicts)} sizes differ between sources: pick one first")
     if block := (result.get("recommendation") or {}).get("block"):  # 选不出箱体：说真正的原因，不说「还缺箱体尺寸」
         return block

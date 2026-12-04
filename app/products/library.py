@@ -47,6 +47,11 @@ FIELDS = {
             ("capacity_px", "Load 带载像素 px（含发送时）", "number"),
             ("ports", "Ports 网口数（含发送时）", "number"),
             ("max_input_px", "Max input 最大输入分辨率 px", "number"),
+            # 2026-12-04 Jimmy：NovaStar H2 / H5 / H9 这类拼接器可以加装发送卡；不够时按张数加（上限 = 卡槽数）
+            ("card_model", "Extra sending card 加装发送卡型号", "text"),
+            ("card_capacity_px", "Card load 每张发送卡带载 px", "number"),
+            ("card_ports", "Card ports 每张发送卡网口数", "number"),
+            ("card_slots", "Card slots 最多加装几张", "number"),
         ],
     },
     # 投影（第 7 步 / CR-7）：镜头单独成为一类产品，写明适配哪几款投影机

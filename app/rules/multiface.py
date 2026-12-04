@@ -116,6 +116,24 @@ def source_conflicts(faces: list[dict], module_w, module_h) -> list[dict]:
     return out
 
 
+# D4（2026-12-04 Jimmy）：几份资料对不上时先取图纸，标待确定，需要人工复核。立面图最准，其次图纸，再其次平面图，表格 / 文字最后
+SOURCE_RANK = {"elevation": 0, "drawing": 1, "dxf": 1, "dwg": 1, "plan": 2}
+
+
+def pick_sources(faces: list[dict], conflicts: list[dict]) -> list[dict]:
+    """给每处冲突先选一份（按 SOURCE_RANK，同级取后面那份），写进 conflict["picked"]；返回带上选定值的 faces 副本。"""
+    faces = [dict(f) for f in faces]
+    for c in conflicts:
+        best = min(enumerate(c["sources"]), key=lambda x: (SOURCE_RANK.get(x[1].get("kind"), 9), -x[0]))[1]
+        c["picked"] = {"value": best["value"], "src": best.get("src") or best.get("kind")}
+        next(f for f in faces if f["id"] == c["face"])[c["field"]] = best["value"]
+    return faces
+
+
+def unpicked(conflicts: list[dict]) -> list[dict]:
+    return [c for c in conflicts or [] if not c.get("picked")]
+
+
 def _plan_notes(faces: list[dict]) -> list[dict]:
     """S7：选定的尺寸和平面图上的墙宽 / 墙高不一样时提示（多了可能放不下）。"""
     out = []
@@ -187,12 +205,15 @@ def calculate_led(content: dict, library: dict, inputs: dict, cabinet_id: str | 
     out["multi"]["conflicts"] = conflicts
     rows.append(_row("S2", tr("分面输入", "Faces"), tr(f"{len(faces)} 面", f"{len(faces)} faces"),
                      missing=[tr(f"{x} 面尺寸", f"face {x} size") for x in lacking]))
+    faces = pick_sources(faces, conflicts)
     for c in conflicts:
-        checks.append({"rule": "S7", "check": "BLOCK", "text": tr(
-            f"{c['face']} 面{'宽' if c['field'] == 'width_mm' else '高'}：{len(c['sources'])} 份资料对不上，选定前不能计算",
+        p = c["picked"]
+        checks.append({"rule": "S7", "check": "NOTE", "review": True, "text": tr(
+            f"{c['face']} 面{'宽' if c['field'] == 'width_mm' else '高'}：{len(c['sources'])} 份资料对不上，"
+            f"系统先按{p['src']} {_n(Decimal(str(p['value'])))} 算（待确定，需人工复核：在 02–04 选定）",
             f"Face {c['face']} {'width' if c['field'] == 'width_mm' else 'height'}: {len(c['sources'])} sources disagree; "
-            f"choose one before calculating")})
-    if not cab or lacking or conflicts:
+            f"using {p['src']} {_n(Decimal(str(p['value'])))} for now (to be confirmed; needs a manual review: pick one in 02–04)")})
+    if not cab or lacking:
         rows.append(_row("S7", tr("资料一致性", "Source consistency"), check=_worst(_rule_checks(checks, "S7"))))
         out["rules"] = rows
         return out
