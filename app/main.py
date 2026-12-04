@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 
-from . import annotate, api, flow, i18n, requirement_form, review, server_import, settings, unread, workspace
+from . import annotate, api, flow, i18n, recognition, requirement_form, review, server_import, settings, unread, workspace
 from .db import make_engine, migrate
 from .knowledge import api as knowledge_api
 from .knowledge.scan import ensure_folders
@@ -66,10 +66,10 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         pass
     app.state.Session = sessionmaker(engine, expire_on_commit=False)
     with app.state.Session() as db:
-        for module in (rules_api, products_api, templates_api):
+        for module in (rules_api, products_api, templates_api, recognition):
             module.ensure_seed(db)
     for module in (api, rules_api, products_api, templates_api, workspace, review, annotate, flow, knowledge_api, settings,
-                   server_import, requirement_form, unread):
+                   server_import, requirement_form, unread, recognition):
         app.include_router(module.router, prefix="/api")
     if WEB_DIST.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

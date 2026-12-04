@@ -360,6 +360,8 @@
     "item": {
       "byArea": "Quantity by area (area_m2)",
       "inFiles": "BOQs with this wording: {n}",
+      "label": "Wording \"{words}\" → {field}",
+      "labelWhy": "Found in {project} · {file} when the value was changed to {value}",
       "product": "{model} specs",
       "project": "Past project: {key}",
       "rule": "Rule reference: {rule}",
@@ -427,6 +429,7 @@
     "target": {
       "products": "Product library",
       "project": "Project record",
+      "recognition": "Recognition wordings",
       "rules": "Rule reference",
       "templates": "Templates"
     },
@@ -434,6 +437,7 @@
       "product": "Product library · {line} (replaces sample values; new version)",
       "productAdd": "Product library · {line} (added from the reference table; new version)",
       "project": "Project records · similar projects, regression comparison",
+      "recognition": "Recognition wordings · {line} (new version)",
       "rule": "Rules · reference only, not changed automatically",
       "template": "Templates · {line} default BOQ rows (new version)"
     },
@@ -991,6 +995,17 @@
     },
     "synced": "The drawing, DXF and BOQ all use this wiring.",
     "title": "Wiring diagram"
+  },
+  "wordings": {
+    "field": "Field",
+    "history": "Versions ({n})",
+    "intro": "Extra label wordings each field is recognised by, on top of the built-in ones; separate with \"|\", e.g. LED screen width | Screen W. Values read this way still need confirming. When you change a value by hand in 02–04, the platform looks for the wording in front of it in the text and suggests it under \"Learned\" below; adopting it adds it here.",
+    "placeholder": "e.g. LED screen width | Screen W",
+    "reason": "Reason",
+    "save": "Save as new version",
+    "saved": "Saved as {version}; applies to files read from now on (press Parse again in 02–04 for files already read)",
+    "title": "Recognition wordings",
+    "words": "Extra wordings"
   },
   "ws": {
     "addToLibrary": "Add to library",

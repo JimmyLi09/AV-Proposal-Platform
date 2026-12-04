@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 
 from .dimensions import bracket_px, image_rects, pair
-from .fields import LABELS, find_in_text, parse_value, to_mm
+from .fields import find_in_text, label_field, parse_value, to_mm
 
 MAX_PAGES = 30  # 文字层最多读前 30 页
 MAX_OCR_PAGES = 5  # 扫描件最多识别前 5 页（CPU 上较慢）
@@ -156,7 +156,7 @@ def read_excel(path: Path, c: Collector) -> str:
                 if not isinstance(cell.value, str) or len(cell.value) > 40:
                     continue
                 c.text.append(cell.value)
-                field = next((f for f, pat in LABELS.items() if re.search(pat, cell.value, re.I)), None)
+                field = label_field(cell.value)
                 if field is None:
                     continue
                 right = [ws.cell(cell.row, col) for col in range(cell.column + 1, cell.column + 4)]

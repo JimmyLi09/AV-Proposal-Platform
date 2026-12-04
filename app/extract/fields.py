@@ -93,6 +93,24 @@ LABELS["width_mm"] += r"|wall\s*width|墙宽|墙面宽度|幕宽|投影宽度"
 LABELS["height_mm"] += r"|wall\s*height|墙高|墙面高度|幕高|投影高度"
 
 
+# 识别写法库（R3）里加的栏名写法：{字段: [写法, ...]}；读文件前由 extract.jobs 按最新版本设好。
+# 加的写法读到的值给 medium（要人确认），不和内置写法一样给 high。
+EXTRA: dict[str, list[str]] = {}
+LEARNABLE = ("width_mm", "height_mm", "pixel_pitch_mm", "brightness_required_nits", "viewing_distance_m", "signal_sources",
+             *PJ_MM, *PJ_M)
+
+
+def extra_pattern(field: str) -> str | None:
+    words = [re.escape(w.strip()) for w in EXTRA.get(field) or [] if w.strip()]
+    return "|".join(words) or None
+
+
+def label_field(cell: str) -> str | None:
+    """Excel 栏名 → 字段：内置写法先认，再认识别写法库里加的。"""
+    return next((f for f, pat in LABELS.items() if re.search(pat, cell, re.I)), None) or next(
+        (f for f in EXTRA if (pat := extra_pattern(f)) and re.search(pat, cell, re.I)), None)
+
+
 def parse_value(field: str, raw) -> object | None:
     """把一个单元格 / 标注后面的值按字段类型读出来。"""
     text = str(raw).strip()
@@ -178,6 +196,13 @@ def find_in_text(text: str, ocr: bool) -> list[tuple[str, object, str, str]]:
     m = re.search(rf"(?:{LABELS['surface_gain']})\s*[:：=]?\s*(\d(?:\.\d+)?)", text, re.I)
     if m:
         add("surface_gain", _num(m[1]), strong, m)
+    for field in EXTRA:  # 识别写法库里加的写法：「写法 [:：=] 数字」，给 medium
+        pat = extra_pattern(field)
+        if not pat or any(f == field for f, *_ in found):
+            continue
+        m = re.search(rf"(?:{pat})\s*[:：=]?\s*{NUM}\s*(mm|m|nits?)?", text, re.I)
+        if m:
+            add(field, parse_value(field, m.group(0)[m.start(1) - m.start(0):]), "medium" if not ocr else "low", m)
     for field, options in TEXT_CHOICES.items():
         for value, pattern in options:
             m = re.search(rf"(?<![A-Za-z])(?:{pattern})(?![A-Za-z])", text, re.I)

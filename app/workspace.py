@@ -21,6 +21,7 @@ from .i18n import stored, text, tr, unit, use
 from .models import (ExtractedField, ProductLibraryVersion, Project, Proposal, Revision, RuleSetVersion, TemplateVersion,
                      User, utcnow)
 from .knowledge.similar import similar
+from . import recognition
 from .rules import multiface
 from .rules.engine import LINES, calculate
 from .storage import safe_name
@@ -308,8 +309,10 @@ def save_inputs(proposal_id: int, body: InputsIn, user: User = Depends(require_u
             meta.pop(k, None)
         elif body.inputs[k] != old.get(k):
             meta[k] = {"source": "manual", "confidence": "high"} | confirmed_by(user)
+    changed = {k: v for k, v in body.inputs.items() if v != old.get(k) and v not in (None, "", [])}
     rev.inputs, rev.input_meta, rev.cabinet_id = body.inputs, meta, body.cabinet_id
     refresh_status(db, prop)
+    recognition.learn(db, prop, changed)  # R2：手改的值在原文里有、写法没认出来 → 建议加进识别写法库（人采用后才加）
     db.commit()
     return view(db, prop)
 
