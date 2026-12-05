@@ -6,7 +6,8 @@ import shutil
 from pathlib import Path
 
 from ..i18n import tr
-from .readers import Collector, convert_dwg, read_dxf, read_excel, read_image, read_pdf
+from .readers import (IMAGE_TYPES, Collector, convert_dwg, read_csv, read_docx, read_dxf, read_excel, read_image, read_pdf,
+                      read_pptx, read_txt, read_xls)
 
 
 def method_label(method: str | None) -> str:
@@ -20,8 +21,11 @@ def method_label(method: str | None) -> str:
     }.get(method or "", "")
 
 
-READERS = {"pdf": read_pdf, "jpg": read_image, "jpeg": read_image, "png": read_image,
-           "xlsx": read_excel, "xlsm": read_excel, "dxf": read_dxf}
+# 2026-12-05 Jimmy：平台要能识别不同形态的文件——图片（含手机 HEIC、截图）、CAD（DWG / DXF）、PDF、Excel、Word、PPT、CSV
+READERS = {"pdf": read_pdf, **{t: read_image for t in IMAGE_TYPES}, "xlsx": read_excel, "xlsm": read_excel, "xls": read_xls,
+           "csv": read_csv, "docx": read_docx, "pptx": read_pptx, "txt": read_txt,
+           "dxf": read_dxf}
+READABLE = (*READERS, "dwg")
 
 
 def extract(path: Path, file_type: str, data_dir: Path, rel_dir: str, oda: str | None) -> dict:

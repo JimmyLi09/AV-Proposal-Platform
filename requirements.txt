@@ -1,3 +1,4 @@
+# 2026-12-05 加入：pillow-heif（读手机照片 HEIC，免费开源）
 # 2026-11-18 加入：xlrd（读旧版 .xls 规格书，免费开源）
 # 第 6 步加入：python-docx（可编辑 Word 方案）、python-pptx（方案演示稿 PPT）
 # CR-3 加入：playwright（无头 Chromium 打印技术方案 PDF）、pypdf（写 PDF 文件属性）
@@ -13,6 +14,7 @@ opencv-python==5.0.0.93
 openpyxl==3.1.5
 pdfplumber==0.11.10
 pillow==12.3.0
+pillow-heif==1.8.1
 playwright==1.56.0
 pypdf==6.21.2
 pypdfium2==5.14.0

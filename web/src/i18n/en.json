@@ -122,7 +122,7 @@
     "manual": "Manual",
     "noNeed": "No confirmation needed",
     "notFound": "Not found in files",
-    "oneSource": "Empty counts as 1",
+    "oneSource": "1 by default",
     "others": "Other values",
     "pending": "{n} fields still need confirming; nothing is calculated until then.",
     "preview": "Source preview",
@@ -285,7 +285,7 @@
   },
   "import": {
     "busy": "Importing…",
-    "count": "{n} readable files in this folder and below (PDF, image, Excel, DWG, DXF); other files are not imported.",
+    "count": "{n} readable files in this folder and below (PDF, image, CAD, Excel, Word, PPT); other files are not imported.",
     "done": "Imported {n} files; skipped {skipped} already in the project.",
     "here": "Import this folder",
     "noFolders": "No sub-folders",

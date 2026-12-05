@@ -391,7 +391,7 @@ def test_image_only_inputs_get_defaults_to_be_confirmed():
 
     out = calculate(CONTENT, LIBRARY, {"width_mm": 4480, "height_mm": 2560, "pixel_pitch_mm": 2.5})
     assert out["assumed"] == {"environment": "indoor", "installation": "wall", "maintenance": "front",
-                              "brightness_required_nits": 600, "signal_sources": 1, "viewing_distance_m": [2.5, 7.5]}
+                              "brightness_required_nits": 600, "viewing_distance_m": [2.5, 7.5]}
     assert not out["recommendation"]["missing"] and all(not r["missing"] for r in out["rules"])
     # 填了的照填的算，不补
     out = calculate(CONTENT, LIBRARY, {"width_mm": 4480, "height_mm": 2560, "pixel_pitch_mm": 2.5, "environment": "indoor",

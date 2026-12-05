@@ -76,6 +76,10 @@ EXPECTED = {
         ("width_mm", 4480, "high", "A-ANNO · (0, 3000)"), ("height_mm", 2560, "high", "A-ANNO · (0, 3000)"),
         ("pixel_pitch_mm", 2.5, "high", "A-ANNO · (0, 2700)"), ("environment", "indoor", "medium", "A-ANNO · (0, 2700)")}),
     "Concept_render.png": ("C", "ocr", set()),
+    # 2026-12-05 真实样本（Dover showflat）：CAD 黑底截图，没有标题，尺寸「3840 [1536点]」、竖排「2240 [896点]」
+    "cad_screenshot_dark.png": ("B", "ocr", {
+        ("width_mm", 3840, "low", "文字识别 · 尺寸线"), ("height_mm", 2240, "low", "文字识别 · 尺寸线"),
+        ("pixel_pitch_mm", 2.5, "low", "文字识别 · 尺寸 ÷ 像素数")}),
 }
 
 
@@ -119,9 +123,9 @@ def test_dwg_needs_oda_then_reads_converted_copy(tmp_path):
 
 
 def test_unreadable_types_are_only_attached(tmp_path):
-    txt = tmp_path / "notes.txt"
-    txt.write_text("W4480 x H2560")
-    assert record(extract(txt, "txt", tmp_path, "derived/1", None)) == ("C", "none", set())
+    video = tmp_path / "walkthrough.mp4"
+    video.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    assert record(extract(video, "mp4", tmp_path, "derived/1", None)) == ("C", "none", set())
     broken = tmp_path / "broken.pdf"
     broken.write_bytes(b"not a pdf")
     r = extract(broken, "pdf", tmp_path, "derived/2", None)

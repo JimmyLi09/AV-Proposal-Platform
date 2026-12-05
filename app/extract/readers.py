@@ -86,6 +86,10 @@ class Collector:
             self.add("pixel_pitch_mm", int(value) if float(value).is_integer() else value, "low", page,
                      f"{location} · 尺寸 ÷ 像素数", snippet, lambda b=box: crop(b))
 
+    def fields_from_text(self) -> bool:
+        """有没有不是文字识别读到的字段（Word / PPT：文字里读到的算「文本层」，只有图片里读到的算「文字识别」）。"""
+        return any("文字识别" not in (f["location"] or "") for f in self.fields)
+
     def add(self, field, value, conf, page, location, snippet, crop=None):
         if any(f["field"] == field and f["value"] == value for f in self.fields):
             return
@@ -122,9 +126,9 @@ def read_pdf(path: Path, c: Collector) -> str:
         return "ocr"
 
 
-def _ocr_image(img, c: Collector, page=None):
+def _ocr_image(img, c: Collector, page=None, where: str | None = None):
     img = _shrink(img)
-    location = f"p.{page} · 文字识别" if page else "文字识别"
+    location = f"{where} · 文字识别" if where else f"p.{page} · 文字识别" if page else "文字识别"
 
     def crop(b):
         return img.crop((max(b[0] - 8, 0), max(b[1] - 8, 0), min(b[2] + 8, img.width), min(b[3] + 8, img.height)))
@@ -135,40 +139,150 @@ def _ocr_image(img, c: Collector, page=None):
     c.dimensions(lines, image_rects(img), ocr=True, page=page, location=location, crop=crop)
 
 
+IMAGE_TYPES = ("jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "gif", "heic", "heif")
+
+
 def read_image(path: Path, c: Collector) -> str:
     from PIL import Image, ImageOps
 
+    try:  # 手机照片 HEIC（iPhone 默认格式）
+        from pillow_heif import register_heif_opener
+
+        register_heif_opener()
+    except ImportError:
+        pass
     with Image.open(path) as img:
         _ocr_image(ImageOps.exif_transpose(img).convert("RGB"), c)
     return "ocr"
+
+
+def read_cells(c: Collector, title: str, rows: list[list]) -> None:
+    """表格（Excel / Word 表格 / PPT 表格 / CSV）：栏名在左、值在右（或栏名在上、值在下），栏名认得就读，给 high。"""
+    from openpyxl.utils import get_column_letter
+
+    for r, row in enumerate(rows):
+        for col, value in enumerate(row):
+            if not isinstance(value, str) or not value.strip() or len(value) > 40:
+                continue
+            c.text.append(value)
+            field = label_field(value)
+            if field is None:
+                continue
+            right = [(r, k) for k in range(col + 1, col + 4)]
+            below = [(r + 1, col)]
+            for rr, kk in right + below:
+                target = rows[rr][kk] if rr < len(rows) and kk < len(rows[rr]) else None
+                if target not in (None, ""):
+                    parsed = parse_value(field, target)
+                    if parsed is not None:
+                        c.add(field, parsed, "high", None, f"{title}!{get_column_letter(kk + 1)}{rr + 1}", f"{value}: {target}")
+                        break
 
 
 def read_excel(path: Path, c: Collector) -> str:
     """按栏名匹配：栏名在左、值在右（或栏名在上、值在下）。"""
     from openpyxl import load_workbook
 
-    wb = load_workbook(path, data_only=True, read_only=False)
+    wb = load_workbook(path, data_only=True, read_only=True)
     for ws in wb.worksheets:
         if re.search(r"说明|readme|instruction", ws.title, re.I):  # 填写说明页（需求单模板）只给人看，里面的示例不读
             continue
-        for row in ws.iter_rows(max_row=200, max_col=30):
-            for cell in row:
-                if not isinstance(cell.value, str) or len(cell.value) > 40:
-                    continue
-                c.text.append(cell.value)
-                field = label_field(cell.value)
-                if field is None:
-                    continue
-                right = [ws.cell(cell.row, col) for col in range(cell.column + 1, cell.column + 4)]
-                below = [ws.cell(r, cell.column) for r in range(cell.row + 1, cell.row + 2)]
-                for target in right + below:
-                    if target.value not in (None, ""):
-                        value = parse_value(field, target.value)
-                        if value is not None:
-                            c.add(field, value, "high", None, f"{ws.title}!{target.coordinate}",
-                                  f"{cell.value}: {target.value}")
-                        break
+        read_cells(c, ws.title, [list(row) for row in ws.iter_rows(max_row=200, max_col=30, values_only=True)])
     return "excel"
+
+
+def read_xls(path: Path, c: Collector) -> str:
+    """旧版 Excel（.xls，97–2003）。"""
+    import xlrd
+
+    book = xlrd.open_workbook(path, on_demand=True)
+    try:
+        for ws in book.sheets():
+            if re.search(r"说明|readme|instruction", ws.name, re.I):
+                continue
+            read_cells(c, ws.name, [ws.row_values(r)[:30] for r in range(min(ws.nrows, 200))])
+    finally:
+        book.release_resources()
+    return "excel"
+
+
+def read_csv(path: Path, c: Collector) -> str:
+    import csv
+
+    raw = path.read_bytes()
+    text = next((raw.decode(enc) for enc in ("utf-8-sig", "gbk") if _decodes(raw, enc)), raw.decode("latin-1"))
+    read_cells(c, path.name, [row[:30] for row in list(csv.reader(text.splitlines()))[:200]])
+    return "excel"
+
+
+def read_txt(path: Path, c: Collector) -> str:
+    """纯文字（邮件、聊天记录另存的 .txt）：逐行认。"""
+    raw = path.read_bytes()[:200_000]
+    text = next((raw.decode(enc) for enc in ("utf-8-sig", "gbk") if _decodes(raw, enc)), raw.decode("latin-1"))
+    for no, line in enumerate(text.splitlines()[:2000], 1):
+        if line.strip():
+            c.line(line, ocr=False, location=f"第 {no} 行")
+    return "text_layer"
+
+
+def _decodes(raw: bytes, enc: str) -> bool:
+    try:
+        raw.decode(enc)
+        return True
+    except UnicodeDecodeError:
+        return False
+
+
+MAX_EMBEDDED = 10  # Word / PPT 里贴的图片（常见：CAD 截图、排布图）最多识别几张
+
+
+def _embedded_images(path: Path, folder: str, c: Collector) -> bool:
+    """Word / PPT 文件里贴的图片逐张文字识别（压缩包里的 media 文件夹）。识别过返回 True。"""
+    import io
+    import zipfile
+
+    from PIL import Image
+
+    done = 0
+    with zipfile.ZipFile(path) as z:
+        for name in sorted(n for n in z.namelist() if n.startswith(folder) and n.lower().endswith((".png", ".jpg", ".jpeg", ".bmp"))):
+            if done >= MAX_EMBEDDED:
+                break
+            with Image.open(io.BytesIO(z.read(name))) as img:
+                if img.width < 200 or img.height < 100:  # 图标、logo 不读
+                    continue
+                _ocr_image(img.convert("RGB"), c, where=name.rsplit("/", 1)[-1])
+                done += 1
+    return done > 0
+
+
+def read_docx(path: Path, c: Collector) -> str:
+    """Word：段落逐行认、表格按栏名读；贴进去的图片（CAD 截图等）再做文字识别。"""
+    from docx import Document
+
+    doc = Document(path)
+    for p in doc.paragraphs:
+        if p.text.strip():
+            c.line(p.text, ocr=False, location="段落")
+    for n, table in enumerate(doc.tables, 1):
+        read_cells(c, f"表格 {n}", [[cell.text.strip() for cell in row.cells] for row in table.rows])
+    return "ocr" if _embedded_images(path, "word/media/", c) and not c.fields_from_text() else "text_layer"
+
+
+def read_pptx(path: Path, c: Collector) -> str:
+    """PPT：每页文字框逐行认、表格按栏名读；贴进去的图片再做文字识别。"""
+    from pptx import Presentation
+
+    for no, slide in enumerate(Presentation(path).slides, 1):
+        for shape in slide.shapes:
+            if shape.has_text_frame:
+                for para in shape.text_frame.paragraphs:
+                    line = "".join(r.text for r in para.runs)
+                    if line.strip():
+                        c.line(line, ocr=False, page=no, location=f"第 {no} 页")
+            if getattr(shape, "has_table", False) and shape.has_table:
+                read_cells(c, f"第 {no} 页表格", [[cell.text.strip() for cell in row.cells] for row in shape.table.rows])
+    return "ocr" if _embedded_images(path, "ppt/media/", c) and not c.fields_from_text() else "text_layer"
 
 
 DXF_UNIT_MM = {0: 1, 1: 25.4, 4: 1, 5: 10, 6: 1000}  # $INSUNITS：未设定按 mm 算
