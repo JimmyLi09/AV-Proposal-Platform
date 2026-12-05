@@ -122,7 +122,7 @@
     "manual": "手填",
     "noNeed": "无需逐项确认",
     "notFound": "文件中未找到",
-    "oneSource": "空着按 1 路计算",
+    "oneSource": "默认 1 路",
     "others": "其它读到的值",
     "pending": "还有 {n} 个字段需要确认，确认之前不计算。",
     "preview": "来源预览",
@@ -285,7 +285,7 @@
   },
   "import": {
     "busy": "导入中…",
-    "count": "这个文件夹里（含下面各层）有 {n} 个平台能读的文件（PDF、图片、Excel、DWG、DXF），其它文件不导入。",
+    "count": "这个文件夹里（含下面各层）有 {n} 个平台能读的文件（PDF、图片、CAD、Excel、Word、PPT），其它文件不导入。",
     "done": "已导入 {n} 个文件，跳过 {skipped} 个项目里已有的。",
     "here": "导入这个文件夹",
     "noFolders": "下面没有子文件夹",

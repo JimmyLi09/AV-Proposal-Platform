@@ -15,12 +15,13 @@ from .fields import to_mm
 Box = tuple[float, float, float, float]  # x0, y0, x1, y1（y 向下）
 # 2026-11-20：LED 排布图常在尺寸后面用括号标像素数「3200 [1280]」「1920 (768)」，括号里的不是尺寸，跳过
 LONE = re.compile(r"^[\s←→↔<>|\-–—]*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(mm|m)?"
-                  r"(?:\s*[\[(（【]\s*\d{2,5}\s*(?:px|pixels?|像素)?\s*[\])）】])?[\s←→↔<>|\-–—]*$", re.I)
+                  r"(?:\s*[\[(（【]\s*\d{2,5}\s*(?:px|pixels?|dots?|像素|点数?)?\s*[\])）】])?[\s←→↔<>|\-–—]*$", re.I)
 TITLE = re.compile(r"\bP\s?\d{1,2}(?:\.\d{1,3})?\b.*(?:LED|SCREEN|屏)|LED\s*(?:SCREEN|WALL|DISPLAY|屏)", re.I)
 NEAR = 0.5  # 离框体多远还算这块屏的尺寸：框体宽 / 高的一半
 
 
-BRACKET_PX = re.compile(r"[\[(（【]\s*(\d{2,5})\s*(?:px|pixels?|像素)?\s*[\])）】]", re.I)
+# 2026-12-05：CAD 截图常写「3840 [1536点]」
+BRACKET_PX = re.compile(r"[\[(（【]\s*(\d{2,5})\s*(?:px|pixels?|dots?|像素|点数?)?\s*[\])）】]", re.I)
 
 
 def bracket_px(text: str) -> int | None:
@@ -75,7 +76,9 @@ def pair(lines: list[tuple[str, Box]], rects: list[Box]) -> list[tuple[str, int,
     nums = [(v, t, b) for t, b in lines if (v := lone_value(t)) is not None]
     if not nums:
         return []
-    frame = frame_for(lines, rects)
+    # 没有「P2.5 LED SCREEN」这类标题时（例：CAD 截图只有尺寸线和格子），用最大的、不把尺寸数字包在里面的矩形当框体
+    frame = frame_for(lines, rects) or max(
+        (r for r in rects if not any(_contains(r, b) for _, _, b in nums)), key=_area, default=None)
     boxes = [b for t, b in lines if lone_value(t) is None] or [b for _, b in lines]
     extent = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     sides = {"width_mm": [], "height_mm": []}

@@ -14,13 +14,14 @@ from sqlalchemy.orm import Session
 
 from .api import file_out, get_db, get_project, require_user
 from .extract.jobs import read_files
+from .extract.run import READABLE
 from .i18n import tr
 from .models import SourceFile, User
 from .storage import safe_name, save_original
 
 router = APIRouter()
-# 平台会读的类型；其它文件（视频、渲染工程等）不导入
-TYPES = {"pdf", "jpg", "jpeg", "png", "xlsx", "xlsm", "dxf", "dwg"}
+# 平台会读的类型（和 extract.run.READABLE 一致）；其它文件（视频、渲染工程等）不导入
+TYPES = set(READABLE)
 MAX_FILES = 300  # 一次导入的上限：太多说明选的层级太高
 
 
@@ -95,8 +96,8 @@ def import_folder(project_id: int, body: ImportIn, request: Request, background:
     folder = _folder(root, body.path)
     found = sorted((x for x in folder.rglob("*") if _readable(x)), key=lambda x: x.as_posix().lower())
     if not found:
-        raise HTTPException(422, tr("这个文件夹里没有平台能读的文件（PDF、图片、Excel、DWG、DXF）",
-                                    "No readable files in this folder (PDF, image, Excel, DWG, DXF)"))
+        raise HTTPException(422, tr("这个文件夹里没有平台能读的文件（PDF、图片、CAD、Excel、Word、PPT）",
+                                    "No readable files in this folder (PDF, image, CAD, Excel, Word, PPT)"))
     if len(found) > MAX_FILES:
         raise HTTPException(422, tr(f"文件太多（{len(found)} 个，上限 {MAX_FILES}），请打开下一层再导入",
                                     f"Too many files ({len(found)}, limit {MAX_FILES}); open a sub-folder"))

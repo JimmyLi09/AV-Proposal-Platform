@@ -41,8 +41,8 @@ def test_example_without_suitable_products_suggests_vx1000_and_vx16s():
     assert value(r["F4"], "total_pixels") == 3_604_480 and value(r["F9"], "data_runs") == 7  # 3.60 MP，7 路 + 1 备用
     # D1（2026-12-04）：一台带不动按 2 台 SC-4 拆分（待确定），建议型号照样给出（换一台大的就不用拆）
     assert r["F11"]["check"] == "NOTE" and value(r["F11"], "controller_qty") == 2 and "拆分" in r["F11"]["note"]
-    # 信号源没写：2026-11-21 起按规则集缺省值 1 路算（待确定），以前是 F13 里写「按 1 路计算」
-    assert out["assumed"]["signal_sources"] == 1
+    # 信号源没写：按规则集缺省值 1 路算；2026-12-05 Jimmy：正常就是 1 路，不算「待确定」
+    assert out["assumed"] == {}
     s = {x["model"]: (x["status"], x["reason"], x["load_pct"]) for x in out["suggestions"]}
     assert s == {"NovaStar VX400": ("no", "带载不够、网口不够", 139), "NovaStar VX600": ("no", "网口不够", 92),
                  "NovaStar VX1000": ("recommended", "", 55), "NovaStar VX16s": ("headroom", "", 35)}

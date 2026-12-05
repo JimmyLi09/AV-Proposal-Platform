@@ -142,7 +142,9 @@ def apply_defaults(inputs: dict, params: dict, library: dict | None = None) -> t
     put("installation", params.get("default_installation"))
     put("maintenance", params.get("default_maintenance"))
     put("brightness_required_nits", params.get(f"default_brightness_{out.get('environment')}"))
-    put("signal_sources", params.get("default_signal_sources"))
+    # 2026-12-05 Jimmy：信号源正常就按 1 路算——照样补上，但不算「待确定」
+    if out.get("signal_sources") in (None, "", []) and params.get("default_signal_sources") is not None:
+        out["signal_sources"] = params["default_signal_sources"]
     if library and out.get("pixel_pitch_mm") in (None, "") and "default_environment" in params:
         put("pixel_pitch_mm", _pitch_for(out, params, library))
     pitch, per_mm, factor = out.get("pixel_pitch_mm"), params.get("viewing_m_per_mm"), params.get("default_viewing_max_factor")

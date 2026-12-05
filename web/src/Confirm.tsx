@@ -70,7 +70,9 @@ export default function ConfirmInputs({ view, inputs, setInputs, onApply, error,
                     {d.label} {d.unit && <span className="muted">({d.unit})</span>}
                   </td>
                   <td>
-                    <InputField def={d} value={inputs[d.name]} onChange={(v) => setInputs({ ...inputs, [d.name]: v })} />
+                    {/* 信号源空着时显示 1（2026-12-05 Jimmy：正常就按 1 路算） */}
+                    <InputField def={d} value={d.name === "signal_sources" ? (inputs[d.name] ?? 1) : inputs[d.name]}
+                      onChange={(v) => setInputs({ ...inputs, [d.name]: v })} />
                     {d.name === "signal_sources" && (inputs[d.name] ?? null) === null && <div className="small muted">{t("confirm.oneSource")}</div>}
                     {odd && <div className="small warn-text">⚠ {odd.text}</div>}
                   </td>
