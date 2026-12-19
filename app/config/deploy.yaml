@@ -24,3 +24,5 @@ deck_template: ""
 backup_dir: ""
 # 项目平台地址：设置页只显示，平台不连接它（项目只通过项目编号关联）
 project_platform_url: "http://192.168.1.241:3000"
+# 3000 的数据文件夹（有 audax.db 和 av-files 的那个），设置页「从 3000 迁入 AV 记录」只读打开，不改 3000；设置页里也可以改
+project_platform_data_dir: 'D:\audax-platform\data'

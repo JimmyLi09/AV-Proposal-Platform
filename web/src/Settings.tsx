@@ -3,6 +3,7 @@ import { api, send, User } from "./api";
 import { t } from "./i18n";
 import { fmtDateTime, fmtSize } from "./labels";
 import { roleLabel, ROLES } from "./Login";
+import Import3000 from "./Import3000";
 
 type VisionSettings = { enabled: boolean; model: string; url: string; timeout_s: number; keep_alive_min: number };
 type VisionStatus = { local: boolean; service: boolean; version: string; installed: boolean; size_gb: number | null; params: string; error: string };
@@ -174,6 +175,7 @@ export default function Settings() {
         <p className="muted small">{t("settings.restore")}</p>
       </section>
       <VisionSection initial={s.vision} />
+      <Import3000 />
     </>
   );
 }

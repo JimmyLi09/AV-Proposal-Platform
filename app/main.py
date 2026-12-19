@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 
-from . import annotate, api, flow, i18n, recognition, requirement_form, review, server_import, settings, unread, workspace
+from . import annotate, api, flow, i18n, import3000, recognition, requirement_form, review, server_import, settings, unread, workspace
 from .db import make_engine, migrate
 from .knowledge import api as knowledge_api
 from .knowledge import cases as knowledge_cases
@@ -56,6 +56,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     # 设置页（服务器与存储、立即备份）
     app.state.port = cfg.get("port")
     app.state.project_platform = cfg.get("project_platform_url") or ""
+    # 3000 的数据目录（有 audax.db 和 av-files 的那个），一次性迁入 AV 记录用；留空 = 在设置页里填
+    app.state.pm3000_dir = cfg.get("project_platform_data_dir") or ""
     app.state.backup_dir = Path(cfg.get("backup_dir") or data_dir / "backups").resolve()
     app.state.backup_lock, app.state.backup_progress = threading.Lock(), None
     version = Path(__file__).parent / "VERSION"  # 安装包构建时写入；源码运行没有
@@ -72,7 +74,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             module.ensure_seed(db)
         knowledge_samples.on_release(db, app.state)  # CR-19：新版本第一次启动 → 读图样本重跑
     for module in (api, rules_api, products_api, templates_api, workspace, review, annotate, flow, knowledge_api, knowledge_cases, knowledge_samples, settings,
-                   server_import, requirement_form, unread, recognition):
+                   server_import, requirement_form, unread, recognition, import3000):
         app.include_router(module.router, prefix="/api")
     if WEB_DIST.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
