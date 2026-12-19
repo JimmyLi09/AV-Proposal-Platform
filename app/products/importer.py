@@ -14,7 +14,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
 from ..i18n import CONTENT, text, tr
-from .library import CATEGORY_LABEL, FIELDS, LibraryError, validate
+from .. import lines
+from .library import ACCESSORY_CATEGORIES, CATEGORY_LABEL, FIELDS, LibraryError, validate
 
 SKIP = {"ratings"}  # 不进 Excel 的字段类型
 WORDS = {
@@ -67,6 +68,17 @@ def export_xlsx(content: dict, line: str) -> bytes:
 
 def _head(label: str) -> str:
     return text(label) if label in CONTENT else label
+
+
+def _prefixed(line: str, category: str) -> str:
+    """CR-18：辅材每条业务线都有；合在一个模板里时，非第一条业务线的辅材表名前面加业务线名，表名才不重复。"""
+    return f"{lines.get(line).name[0]} · {_head(CATEGORY_LABEL[category])}"
+
+
+def _by_sheet(line: str) -> dict[str, str]:
+    out = {k: c for c in FIELDS[line] for k in _keys(CATEGORY_LABEL[c], c)}
+    out |= {_norm(_prefixed(line, c)): c for c in ACCESSORY_CATEGORIES}
+    return out
 
 
 def _norm(s: str) -> str:
@@ -133,7 +145,7 @@ def _blank(line: str, category: str, pid: str) -> dict:
 def import_xlsx(data: bytes, content: dict, line: str) -> dict:
     """把 Excel 合并进 content（界面上的草稿）。返回 {products, added, updated, errors}，不保存。"""
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    by_sheet = {k: c for c in FIELDS[line] for k in _keys(CATEGORY_LABEL[c], c)}
+    by_sheet = _by_sheet(line)
     products = [dict(p) for p in content["products"]]
     index = {p["id"]: i for i, p in enumerate(products)}
     added, updated, errors, seen = [], [], [], 0
@@ -289,7 +301,7 @@ def table_items(data: bytes, line: str, products: list[dict], filename: str) -> 
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except Exception:  # noqa: BLE001 —— 不是 xlsx 或文件坏了：交给规格书读取
         return None
-    by_sheet = {k: c for c in FIELDS[line] for k in _keys(CATEGORY_LABEL[c], c)}
+    by_sheet = _by_sheet(line)
     by_id = {p["id"]: p for p in products}
     items, errors, seen = [], [], False
     for ws in wb.worksheets:
@@ -364,7 +376,8 @@ def template_xlsx(contents: dict[str, dict]) -> bytes:
     help_ws.append(["工作表", "栏", "写法", "示例"])
     for line, content in contents.items():
         for category in FIELDS[line]:
-            sheet = _head(CATEGORY_LABEL[category])
+            sheet = _head(CATEGORY_LABEL[category]) if category not in ACCESSORY_CATEGORIES or line == lines.first() \
+                else _prefixed(line, category)
             ws = wb.create_sheet(sheet[:31])
             cols = _columns(line, category)
             ws.append([_head(label) for _, label, _ in cols])

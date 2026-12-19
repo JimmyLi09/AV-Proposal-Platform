@@ -27,6 +27,7 @@ from .rules import multiface
 from .rules.engine import LINES, calculate
 from .storage import safe_name
 from .templates.content import UNITS
+from .products.library import accessory_names
 from .versions import latest
 
 router = APIRouter(prefix="/proposals")
@@ -130,7 +131,8 @@ def editable(db: Session, prop: Proposal, user: User) -> Revision:
 def client_boq(db: Session, prop: Proposal, used: dict, result: dict | None, edits: dict | None) -> dict | None:
     if not result or not result["rules"]:
         return None
-    names = {"proposal_name": prop.name, "project_name": db.get(Project, prop.project_id).name}
+    names = {"proposal_name": prop.name, "project_name": db.get(Project, prop.project_id).name,
+             **accessory_names(used["library"].content, result["values"])}
     if result.get("faces") and lines.get(prop.business_line).has(lines.BOQ_PER_FACE):  # 多面屏：每面一组（CR-7）
         if not result["multi"]["totals"]:
             return None

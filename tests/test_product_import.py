@@ -27,7 +27,7 @@ def test_export_then_import_is_a_round_trip(client):
     r = client.get("/api/products/LED/excel")
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames == ["箱体", "控制器", "视频处理器"]
+    assert wb.sheetnames == ["箱体", "控制器", "视频处理器", "线材", "空开与配电箱", "播控与播放器", "支架与钢结构"]  # CR-18 加了辅材
     assert wb["控制器"]["A1"].value == "编号 ID" and wb["控制器"]["A2"].value == "SC-4"
     out = _import(client, wb, lib["content"]).json()
     assert out["errors"] == [] and out["added"] == [] and out["updated"] == []
@@ -205,7 +205,9 @@ def test_spec_patterns_for_module_datasheets():
 
 def _template_with_rows(client):
     wb = load_workbook(io.BytesIO(client.get("/api/products/template.xlsx").content))
-    assert wb.sheetnames == ["说明", "箱体", "控制器", "视频处理器", "投影机", "镜头", "融合器"]
+    assert wb.sheetnames == ["说明", "箱体", "控制器", "视频处理器", "线材", "空开与配电箱", "播控与播放器", "支架与钢结构",
+                             "投影机", "镜头", "融合器",  # CR-18：投影的辅材表名前面加业务线名，表名不重复
+                             "投影 · 线材", "投影 · 空开与配电箱", "投影 · 播控与播放器", "投影 · 支架与钢结构"]
     assert wb["控制器"].max_row == 1  # 只有表头
     head = [c.value for c in wb["控制器"][1]]
     row = {h: None for h in head}

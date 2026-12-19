@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, FieldDef, LibraryContent, LibraryVersion, Product, ProductGap, send, Version } from "./api";
 import { nextVersion, optionLabel, SizesInput } from "./Calc";
-import { t } from "./i18n";
+import { t, tOr } from "./i18n";
 import { fmtDate, LineTabs } from "./labels";
 import SpecBatch from "./SpecBatch";
 
@@ -64,7 +64,7 @@ export default function Products({ line }: { line: string }) {
     const p: Product = { id: "", category, brand: "", model: "", status: "approved", scenes: [], sample: false };
     if (saved!.fields[category].some((f) => f.name === "scenes")) p.scenes = ["indoor"];
     else delete (p as Record<string, unknown>).scenes; // 投影产品不按室内外选型
-    for (const f of saved!.fields[category]) if (!(f.name in p)) p[f.name] = f.type === "text" ? "" : f.type === "maintenance" ? "front" : null;
+    for (const f of saved!.fields[category]) if (!(f.name in p)) p[f.name] = f.type === "text" ? "" : f.type === "maintenance" ? "front" : KINDS[f.type]?.[0] ?? null;
     return p;
   }
 
@@ -124,14 +124,18 @@ export default function Products({ line }: { line: string }) {
       )}
       {(saved.gaps ?? []).length > 0 && (
         <Gaps gaps={saved.gaps!} categories={saved.categories}
-          onOpen={(id) => { setFilter("all"); setEditing(draft.products.findIndex((p) => p.id === id)); }} />
+          onOpen={(id, cat) => {
+            if (id.startsWith("+")) return setFilter(cat); // CR-18：还没入库的辅材 → 打开那一类，点「新增」
+            setFilter("all");
+            setEditing(draft.products.findIndex((p) => p.id === id));
+          }} />
       )}
 
       <div className="row">
         <LineTabs page="products" line={line} />
         {["all", ...Object.keys(saved.fields)].map((k) => (
           <button key={k} className={`pill ${filter === k ? "active" : ""}`} onClick={() => setFilter(k)}>
-            {t(`products.filter.${k}`)}
+            {tOr(`products.filter.${k}`, saved.categories[k] ?? k)}
           </button>
         ))}
         <label className="row tight">
@@ -276,7 +280,7 @@ type ExcelResult = { products: Product[]; added: string[]; updated: string[]; er
 type Found = { value: unknown; location: string; snippet: string };
 
 // 开发清单 F4（2026-12-01）：产品库「待补」看板——在用的产品缺了什么、缺了会怎样；点一行打开那个产品去补
-function Gaps({ gaps, categories, onOpen }: { gaps: ProductGap[]; categories: Record<string, string>; onOpen: (id: string) => void }) {
+function Gaps({ gaps, categories, onOpen }: { gaps: ProductGap[]; categories: Record<string, string>; onOpen: (id: string, category: string) => void }) {
   const [open, setOpen] = useState(gaps.some((g) => g.items.some((i) => i.effect === "block")));
   const blocking = gaps.filter((g) => g.items.some((i) => i.effect === "block")).length;
   return (
@@ -291,7 +295,7 @@ function Gaps({ gaps, categories, onOpen }: { gaps: ProductGap[]; categories: Re
             <tbody>
               {gaps.map((g) => (
                 <tr key={g.id} className={`clickable ${g.items.some((i) => i.effect === "block") ? "err-focus" : "warn-focus"}`}
-                  onClick={() => onOpen(g.id)}>
+                  onClick={() => onOpen(g.id, g.category)}>
                   <td className="strong">{g.model}</td>
                   <td>{categories[g.category]}</td>
                   <td className="small">{g.items.map((i) => i.text).join(" · ")}</td>
@@ -448,6 +452,11 @@ function ProductForm({ line, product, fields, isNew, onChange, onRemove, onDone 
   );
 }
 
+// CR-18：辅材的种类
+const KINDS: Record<string, string[]> = {
+  cable_kind: ["power", "data", "fiber", "hdmi", "other"], media_kind: ["pc", "player"], mount_kind: ["steel", "bracket", "hanging"],
+};
+
 function Field({ def, value, onChange }: { def: FieldDef; value: unknown; onChange: (v: unknown) => void }) {
   switch (def.type) {
     case "status":
@@ -458,6 +467,14 @@ function Field({ def, value, onChange }: { def: FieldDef; value: unknown; onChan
               {productStatus(k)}
             </option>
           ))}
+        </select>
+      );
+    case "cable_kind":
+    case "media_kind":
+    case "mount_kind":
+      return (
+        <select aria-label={def.label} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
+          {KINDS[def.type].map((k) => <option key={k} value={k}>{optionLabel(k)}</option>)}
         </select>
       );
     case "maintenance":

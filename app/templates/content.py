@@ -11,7 +11,9 @@ from ..i18n import tr
 
 UNITS = ["sqm", "set", "lot", "pcs"]
 NAME = re.compile(r"\{(\w+)\}")
-CONTEXT = {"proposal_name", "project_name"}  # 除了规则里的名字，模板还能用方案名、项目名
+CONTEXT = {"proposal_name", "project_name",  # 除了规则里的名字，模板还能用方案名、项目名
+           # CR-18：辅材型号（产品库有就是「 · 品牌 型号」，没有就空）
+           "power_cable_product", "data_cable_product", "db_product", "media_pc_product", "structure_product"}
 # 条款（第 8 步）：always 始终加入；missing_drawings 资料齐全度不是 A 级时加入（投影）；也可以写某个规则结果的名字，有值时加入
 CLAUSE_WHEN = {"always", "missing_drawings"}
 CLAUSE_CONTEXT = {"missing_drawings", "affected_items"}  # 资料齐全度条款里自动填的：缺哪些图、哪些数按手填算

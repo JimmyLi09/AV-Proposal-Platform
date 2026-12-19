@@ -910,5 +910,73 @@
   "Card slots 最多加装几张": {
     "zh": "最多加装几张",
     "en": "Card slots"
+  },
+  "Brackets & steel 支架与钢结构": {
+    "zh": "支架与钢结构",
+    "en": "Brackets & steel"
+  },
+  "Breakers & DB 空开与配电箱": {
+    "zh": "空开与配电箱",
+    "en": "Breakers & DB"
+  },
+  "Cables 线材": {
+    "zh": "线材",
+    "en": "Cables"
+  },
+  "Conductor 线径 mm²（电源线）": {
+    "zh": "线径 mm²（电源线）",
+    "en": "Conductor mm² (power cable)"
+  },
+  "Current rating 载流 A（电源线）": {
+    "zh": "载流 A（电源线）",
+    "en": "Current rating A (power cable)"
+  },
+  "Kind 种类（pc 播控电脑 / player 播放盒）": {
+    "zh": "种类",
+    "en": "Kind"
+  },
+  "Kind 种类（power 电源 / data 网线 / fiber 光纤 / hdmi / other）": {
+    "zh": "种类",
+    "en": "Kind"
+  },
+  "Kind 种类（steel 钢结构 / bracket 支架 / hanging 吊装）": {
+    "zh": "种类",
+    "en": "Kind"
+  },
+  "Load 承重 kg/㎡": {
+    "zh": "承重 kg/㎡",
+    "en": "Load kg/m²"
+  },
+  "MCB 空开 A": {
+    "zh": "空开 A",
+    "en": "MCB A"
+  },
+  "Max length 最长 m": {
+    "zh": "最长 m",
+    "en": "Max length m"
+  },
+  "Media PC & players 播控与播放器": {
+    "zh": "播控与播放器",
+    "en": "Media PC & players"
+  },
+  "Output 输出接口": {
+    "zh": "输出接口",
+    "en": "Output"
+  },
+  "Phase 相数": {
+    "zh": "相数",
+    "en": "Phase"
+  },
+  "Spec 规格说明": {
+    "zh": "规格说明",
+    "en": "Spec"
+  },
+  "Unit 单位": {
+    "zh": "单位",
+    "en": "Unit"
+  },
+  "Ways 回路数": {
+    "zh": "回路数",
+    "en": "Ways"
   }
 }

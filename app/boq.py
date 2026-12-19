@@ -21,8 +21,12 @@ def _text(v) -> str:
     return str(v)
 
 
+# CR-18：辅材型号没入库时是空的，BOQ 照原来的写法（不写「—」）
+OPTIONAL = {"power_cable_product", "data_cable_product", "db_product", "media_pc_product", "structure_product"}
+
+
 def fill(text: str, ctx: dict) -> str:
-    return NAME.sub(lambda m: _text(ctx.get(m[1])), text)
+    return NAME.sub(lambda m: "" if m[1] in OPTIONAL and not ctx.get(m[1]) else _text(ctx.get(m[1])), text)
 
 
 def _qty(spec, ctx: dict, unit: str):

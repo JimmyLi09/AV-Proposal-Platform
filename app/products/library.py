@@ -17,6 +17,30 @@ COMMON = [
     ("sample", "Sample data 示例数据", "bool"),
 ]
 PJ_COMMON = [f for f in COMMON if f[0] != "scenes"]  # 投影不按室内外选型
+# CR-18：辅材 / 线材（每条业务线都有）。数量照旧由规则算，产品库只决定 BOQ 里写什么型号和规格；第二步价格挂在这些产品上
+ACC_COMMON = PJ_COMMON + [("spec", "Spec 规格说明", "text"), ("unit", "Unit 单位", "text")]
+ACCESSORIES = {
+    "cable": ACC_COMMON + [
+        ("kind", "Kind 种类（power 电源 / data 网线 / fiber 光纤 / hdmi / other）", "cable_kind"),
+        ("size_mm2", "Conductor 线径 mm²（电源线）", "number"),
+        ("ampacity_a", "Current rating 载流 A（电源线）", "number"),
+        ("max_length_m", "Max length 最长 m", "number"),
+    ],
+    "power_dist": ACC_COMMON + [
+        ("mcb_a", "MCB 空开 A", "number"),
+        ("ways", "Ways 回路数", "number"),
+        ("phase", "Phase 相数", "text"),
+    ],
+    "media": ACC_COMMON + [
+        ("kind", "Kind 种类（pc 播控电脑 / player 播放盒）", "media_kind"),
+        ("outputs", "Outputs 输出路数", "number"),
+        ("output_type", "Output 输出接口", "text"),
+    ],
+    "mount": ACC_COMMON + [
+        ("kind", "Kind 种类（steel 钢结构 / bracket 支架 / hanging 吊装）", "mount_kind"),
+        ("load_kg_m2", "Load 承重 kg/㎡", "number"),
+    ],
+}
 FIELDS = {
     "LED": {
         "cabinet": COMMON + [
@@ -53,6 +77,7 @@ FIELDS = {
             ("card_ports", "Card ports 每张发送卡网口数", "number"),
             ("card_slots", "Card slots 最多加装几张", "number"),
         ],
+        **ACCESSORIES,
     },
     # 投影（第 7 步 / CR-7）：镜头单独成为一类产品，写明适配哪几款投影机
     "PJ": {
@@ -74,10 +99,14 @@ FIELDS = {
             ("outputs", "Outputs 输出路数", "number"),
             ("curved", "Curved correction 曲面几何校正", "flag"),
         ],
+        **ACCESSORIES,
     },
 }
 CATEGORY_LABEL = {"cabinet": "Cabinet 箱体", "controller": "Controller 控制器", "processor": "Processor 视频处理器",
-                  "projector": "Projector 投影机", "lens": "Lens 镜头", "blender": "Blender 融合器"}
+                  "projector": "Projector 投影机", "lens": "Lens 镜头", "blender": "Blender 融合器",
+                  "cable": "Cables 线材", "power_dist": "Breakers & DB 空开与配电箱", "media": "Media PC & players 播控与播放器",
+                  "mount": "Brackets & steel 支架与钢结构"}
+ACCESSORY_CATEGORIES = tuple(ACCESSORIES)
 
 
 def _number(v):
@@ -94,6 +123,9 @@ CHECKS = {
     "sizes": lambda v: v is None or (isinstance(v, list) and all(
         isinstance(s, list) and len(s) == 2 and all(_number(x) and x is not None for x in s) for s in v)),
     "maintenance": lambda v: v in ("front", "rear", "both"),
+    "cable_kind": lambda v: v in ("power", "data", "fiber", "hdmi", "other"),
+    "media_kind": lambda v: v in ("pc", "player"),
+    "mount_kind": lambda v: v in ("steel", "bracket", "hanging"),
     "ids": lambda v: v is None or (isinstance(v, list) and all(isinstance(x, str) for x in v)),
     "ratings": lambda v: v is None or (isinstance(v, dict) and all(
         isinstance(k, str) and isinstance(r, dict) and _number(r.get("a")) and _number(r.get("w"))
@@ -143,3 +175,18 @@ def active(content: dict, category: str) -> list[dict]:
 
 def name(p: dict) -> str:
     return f"{p.get('brand') or ''} {p['model']}".strip()
+
+
+def accessory_names(content: dict, values: dict) -> dict:
+    """CR-18：BOQ 里写型号用的名字。产品库里有就写「 · 品牌 型号」，没有就空（BOQ 照旧，不阻断；待补看板会列出来）。
+    电源线优先挑线径和规则一样的，配电箱优先挑空开一样的。"""
+    def pick(category: str, kind: str | None = None, match: tuple | None = None) -> str:
+        items = [p for p in active(content, category) if kind is None or p.get("kind") == kind]
+        if match:
+            items = sorted(items, key=lambda p: p.get(match[0]) != match[1])
+        return f" · {name(items[0])}" if items else ""
+    return {"power_cable_product": pick("cable", "power", ("size_mm2", values.get("power_cable_mm2"))),
+            "data_cable_product": pick("cable", "data"),
+            "db_product": pick("power_dist", None, ("mcb_a", values.get("mcb_a"))),
+            "media_pc_product": pick("media", "pc"),
+            "structure_product": pick("mount", "steel")}
