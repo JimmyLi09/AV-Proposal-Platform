@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, send, User } from "./api";
+import { api, LineInfo, send, User } from "./api";
 import Flow from "./Flow";
 import { Lang, lang as currentLang, setLang, t } from "./i18n";
 import { NewIntake } from "./Intake";
 import Knowledge from "./Knowledge";
+import { lineCodes, setLines } from "./labels";
 import Settings from "./Settings";
 import Login, { roleLabel } from "./Login";
 import Products from "./Products";
@@ -24,6 +25,7 @@ function useHash() {
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [lang, setLangState] = useState<Lang>(currentLang());
+  const [linesLang, setLinesLang] = useState<Lang | null>(null);
   const hash = useHash();
 
   function applyLang(l: Lang) {
@@ -40,7 +42,15 @@ export default function App() {
     api<User | null>("/session").then(signIn);
   }, []);
 
-  if (user === undefined) return null;
+  // 业务线列表（CR-21）：名称跟界面语言走，换语言时重读
+  useEffect(() => {
+    api<LineInfo[]>("/lines").then((l) => {
+      setLines(l);
+      setLinesLang(lang);
+    });
+  }, [lang]);
+
+  if (user === undefined || linesLang === null) return null;
   if (user === null) return <Login onLogin={signIn} />;
 
   async function toggleLang() {
@@ -55,7 +65,7 @@ export default function App() {
   const page = hash.startsWith("#/rules") ? "rules" : hash.startsWith("#/products") ? "products"
     : hash.startsWith("#/templates") ? "templates" : hash.startsWith("#/knowledge") ? "knowledge"
     : hash.startsWith("#/settings") ? "settings" : "projects";
-  const line = hash.match(/^#\/(?:rules|products|templates)\/(LED|PJ)/)?.[1] ?? "LED"; // 库类页面按业务线分（CR-7）
+  const line = hash.match(/^#\/(?:rules|products|templates)\/(\w+)/)?.[1] ?? lineCodes()[0]; // 库类页面按业务线分（CR-7）
 
   async function switchName() {
     await api("/session", { method: "DELETE" });

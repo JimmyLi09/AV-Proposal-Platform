@@ -2,6 +2,7 @@
 
 列出在用（首选 / 已批准）的产品缺了什么：缺了就算不了、或只能估算 / 写待确定。只看、不改；点一行到那个产品去补。
 """
+from .. import lines
 from ..i18n import tr
 
 # (字段, 中文, English, 缺了会怎样)
@@ -26,7 +27,7 @@ def _empty(v) -> bool:
 
 
 def gaps(line: str, products: list[dict]) -> list[dict]:
-    if line != "LED":
+    if not lines.get(line).has(lines.PRODUCT_GAPS):
         return []
     out = []
     for p in products:

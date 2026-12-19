@@ -21,7 +21,7 @@ from .i18n import stored, text, tr, unit, use
 from .models import (ExtractedField, ProductLibraryVersion, Project, Proposal, Revision, RuleSetVersion, TemplateVersion,
                      User, utcnow)
 from .knowledge.similar import similar
-from . import recognition
+from . import lines, recognition
 from .rules import multiface
 from .rules.engine import LINES, calculate
 from .storage import safe_name
@@ -55,11 +55,10 @@ def pending(rev) -> list[str]:
 
 
 # 读文件认出的是通用的屏宽 / 屏高；投影方案里对应墙宽 / 墙高
-FIELD_ALIAS = {"PJ": {"width_mm": "wall_width_mm", "height_mm": "wall_height_mm"}}
 
 
 def field_of(prop: Proposal, field: str) -> str:
-    return FIELD_ALIAS.get(prop.business_line, {}).get(field, field)
+    return lines.get(prop.business_line).field_alias.get(field, field)
 
 
 LOCKED = ("review", "approved")  # 审核中、已批准：锁定（第 6 步）
@@ -131,7 +130,7 @@ def client_boq(db: Session, prop: Proposal, used: dict, result: dict | None, edi
     if not result or not result["rules"]:
         return None
     names = {"proposal_name": prop.name, "project_name": db.get(Project, prop.project_id).name}
-    if result.get("faces") and prop.business_line == "LED":  # 多面屏：每面一组（CR-7）
+    if result.get("faces") and lines.get(prop.business_line).has(lines.BOQ_PER_FACE):  # 多面屏：每面一组（CR-7）
         if not result["multi"]["totals"]:
             return None
         faces = [(f["id"], f"{f['id']} · {f.get('name') or ''}".strip(" ·"), f["boq_context"] | names) for f in result["faces"]]
@@ -179,7 +178,7 @@ def drawing_of(used: dict, result: dict | None, edits: dict | None) -> dict | No
     params = {p["name"]: p["value"] for p in used["rules"].content["params"]}
     cabinet = (result.get("recommendation") or {}).get("cabinet") or {}
     if result.get("multi"):  # 多面 LED 屏：一张展开总图，每面按自己的 W1 接线，编号整屏连续（多面投影没有这张图）
-        led = used["rules"].content["business_line"] == "LED"
+        led = lines.get(used["rules"].content["business_line"]).has(lines.WIRING_DRAWING)
         d = build_faces(result["faces"], result["values"], params, edits, cabinet.get("cabinet_max")) if led and result["faces"] else None
         if d:
             d["canvas_px"] = result["multi"]["totals"]["canvas_px"]
@@ -196,7 +195,7 @@ def drawing_of(used: dict, result: dict | None, edits: dict | None) -> dict | No
 
 def projection_of(prop: Proposal, used: dict, result: dict | None, rev) -> dict | None:
     """投影专属图（第 8 步）的数据：立面融合区、平面机位、剖面遮挡共用。多面投影每面按自己的结果画（P18–P22）。"""
-    if prop.business_line != "PJ" or not result or not result["rules"]:
+    if not lines.get(prop.business_line).has(lines.PROJECTION_DRAWINGS) or not result or not result["rules"]:
         return None
     params = {p["name"]: p["value"] for p in used["rules"].content["params"]}
     manual = {k for k, m in (rev.input_meta or {}).items() if m.get("source") == "manual"}
@@ -234,7 +233,7 @@ def view(db: Session, prop: Proposal, rev=None) -> dict:
         "drawing": drawing_of(used, result, rev.drawing_edits),
         "projection": projection_of(prop, used, result, rev),
         # 资料齐全度（第 8 步 · 投影）：拿到了哪些图，A / B / C 级；不是 A 级时风险与假设自动加一条
-        "completeness": completeness(rev.inputs) if prop.business_line == "PJ" else None,
+        "completeness": completeness(rev.inputs) if lines.get(prop.business_line).has(lines.COMPLETENESS) else None,
         "overridable": LINES[prop.business_line]["overridable"],
         "overrides": manual_list(rev, result),
         "shapes": multiface.SHAPES[prop.business_line],

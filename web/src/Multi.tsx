@@ -11,7 +11,7 @@ const faceLabel = (f: FaceResult) => (f.name && f.name !== f.id ? `${f.id} ${f.n
 export default function MultiView({ view, onUse }: { view: WorkspaceView; onUse: (face: string, field: string, value: number) => void }) {
   const r = view.result!;
   const m = r.multi!;
-  const led = view.proposal.business_line === "LED";
+  const led = view.proposal.line.family === "screen";
   const v = Object.fromEntries(r.rules.flatMap((x) => x.lines.map((l) => [l.name, l.value]))) as Record<string, number>;
   const tot = m.totals as Record<string, number> & { canvas_px?: number[] };
   const tiles: [string, string][] = !tot.canvas_px ? [] : led ? [

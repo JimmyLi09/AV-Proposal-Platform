@@ -11,7 +11,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from . import drawing_export, pj_drawings
+from . import drawing_export, lines, pj_drawings
 from . import workspace as ws
 from .boq import fill
 from .i18n import current, tr, use
@@ -44,11 +44,11 @@ def _concept(prop: Proposal, project: Project, v: dict) -> list[str]:
         faces = "；".join(f"{f['id']} {_n(f.get('width_mm'))} × {_n(f.get('height_mm'))} mm" for f in result["faces"])
         faces_en = "; ".join(f"{f['id']} {_n(f.get('width_mm'))} × {_n(f.get('height_mm'))} mm" for f in result["faces"])
         n = len(result["faces"])
-        return [tr(f"{where}：多面{'LED 屏' if prop.business_line == 'LED' else '投影'}，共 {n} 面（{faces}）。每面单独计算，再合成一张展开画布。",
-                   f"{where}: a {n}-face {'LED screen' if prop.business_line == 'LED' else 'projection'} ({faces_en}). "
+        return [tr(f"{where}：多面{lines.get(prop.business_line).noun[0]}，共 {n} 面（{faces}）。每面单独计算，再合成一张展开画布。",
+                   f"{where}: a {n}-face {lines.get(prop.business_line).noun[1]} ({faces_en}). "
                    "Each face is calculated on its own and combined into one unfolded canvas.")]
     x = result["values"]
-    if prop.business_line == "LED":
+    if lines.get(prop.business_line).family == "screen":
         env = OPTIONS.get(inputs.get("environment"), ("", ""))
         inst = OPTIONS.get(inputs.get("installation"), ("", ""))
         return [tr(

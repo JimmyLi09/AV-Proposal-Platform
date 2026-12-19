@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .extract.jobs import read_files
 from .extract.run import method_label
+from . import lines
 from .i18n import LANGS, stored, tr
 from .models import ExtractedField, Project, Proposal, Revision, SourceFile, User, utcnow
 from .storage import original_name, safe_name, save_original
@@ -58,7 +59,7 @@ def proposal_out(p: Proposal) -> dict:
     return {
         "id": p.id, "name": p.name, "business_line": p.business_line, "mode": p.mode,
         "rev_no": rev.rev_no, "status": rev.status, "author": rev.author.name, "created_at": iso(p.created_at),
-        "reached": p.reached,
+        "reached": p.reached, "line": lines.get(p.business_line).out(),
     }
 
 
@@ -78,6 +79,12 @@ def get_project(db: Session, project_id: int) -> Project:
     if p is None:
         raise HTTPException(404, tr("项目不存在", "Project not found"))
     return p
+
+
+def _check_line(code: str) -> str:
+    if not lines.valid(code):
+        raise ValueError(tr(f"没有这条业务线：{code}", f"Unknown business line: {code}"))
+    return code
 
 
 class Stripped(BaseModel):
@@ -103,6 +110,12 @@ def capabilities(request: Request):
     """服务器上装了哪些可选组件（界面据此决定按钮能不能点）。"""
     from .drawing_export import oda_available
     return {"dwg": oda_available(request.app.state.oda)}
+
+
+@router.get("/lines")
+def list_lines():
+    """注册的业务线（CR-21）：界面的业务线列表、名称、功能开关都从这里读。"""
+    return [lines.get(c).out() for c in lines.codes()]
 
 
 @router.get("/users")
@@ -163,7 +176,12 @@ class ProjectIn(Stripped):
     notes: str = ""
     owner_id: int | None = None
     # CR-9 · 01 立项询价：建项时一起建第一个方案（选业务线），绑定当时最新的规则 / 产品库 / 模板版本
-    business_line: Literal["LED", "PJ"] | None = None
+    business_line: str | None = None
+
+    @field_validator("business_line")
+    @classmethod
+    def _line(cls, v):
+        return _check_line(v) if v is not None else v
 
 
 class ProjectPatch(Stripped):
@@ -306,7 +324,12 @@ def download_file(file_id: int, request: Request, db: Session = Depends(get_db))
 
 class ProposalIn(Stripped):
     name: str | None = Field(None, max_length=200)  # 空 = LED-1、PJ-2 …
-    business_line: Literal["LED", "PJ"]
+    business_line: str
+
+    @field_validator("business_line")
+    @classmethod
+    def _line(cls, v):
+        return _check_line(v)
 
 
 def new_proposal(db: Session, project: Project, line: str, name: str | None, user: User) -> Proposal:

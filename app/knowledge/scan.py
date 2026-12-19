@@ -16,6 +16,7 @@ from pathlib import Path
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
+from .. import lines as business_lines
 from ..api import iso
 from ..models import KbFile, KbItem, KbProject, KbSetting, ProductLibraryVersion, RuleSetVersion, TemplateVersion, utcnow
 from ..products.library import load_reference
@@ -27,7 +28,6 @@ from .read import read
 TYPES = {"projects": ["以往项目", "projects"], "specs": ["规格书", "specs", "datasheets"], "drawings": ["图纸", "drawings"],
          "boq": ["BOQ"], "templates": ["模板与条款", "templates"]}
 STANDARD_FILES = {"标准答案.txt", "标准答案.xlsx", "standard.txt", "standard.xlsx"}
-LINES = ["LED", "PJ"]
 
 
 def type_dirs(root: Path) -> dict[str, Path]:
@@ -224,14 +224,14 @@ def refresh(db: Session, kinds: tuple[str, ...] = ("product", "template", "proje
     if not kinds:
         return
     files = list(db.scalars(select(KbFile).where(KbFile.missing.is_(False), KbFile.facts.is_not(None))))
-    libraries = {line: latest(db, ProductLibraryVersion, line).content for line in LINES}
+    libraries = {line: latest(db, ProductLibraryVersion, line).content for line in business_lines.configured()}
     if "product" in kinds:
-        refs = {line: load_reference(line) for line in LINES}
+        refs = {line: load_reference(line) for line in business_lines.configured()}
         _sync(db, "product", [i for f in files if f.doc_type == "specs"
                               if (i := learn.spec_item(f, lines(db, f.id), libraries, refs))])
     if "template" in kinds:
-        templates = {line: latest(db, TemplateVersion, line).content for line in LINES}
-        known = {line: value_names(latest(db, RuleSetVersion, line).content) for line in LINES}
+        templates = {line: latest(db, TemplateVersion, line).content for line in business_lines.configured()}
+        known = {line: value_names(latest(db, RuleSetVersion, line).content) for line in business_lines.configured()}
         boqs = [(f, f.facts["line"], f.facts["boq"]) for f in files if f.facts.get("boq") and f.facts.get("line")]
         _sync(db, "template", learn.template_items(boqs, templates, known))
     projects = list(db.scalars(select(KbProject).where(KbProject.missing.is_(False)).order_by(KbProject.key)))

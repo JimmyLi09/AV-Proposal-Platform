@@ -88,7 +88,7 @@ LABELS = {
 LABELS = PJ_MM | PJ_M | {"mounting": r"projector\s*mount(?:ing)?|投影(?:机)?安装方式",
                          "central_control": r"central\s*control|中控",
                          "server_room_scope": r"server\s*room\s*power|机房功率"} | LABELS
-# 墙宽 / 墙高 也读成屏宽 / 屏高，投影方案里对应墙宽 / 墙高（见 workspace.FIELD_ALIAS）
+# 墙宽 / 墙高 也读成屏宽 / 屏高，投影方案里对应墙宽 / 墙高（见 lines.Line.field_alias）
 LABELS["width_mm"] += r"|wall\s*width|墙宽|墙面宽度|幕宽|投影宽度"
 LABELS["height_mm"] += r"|wall\s*height|墙高|墙面高度|幕高|投影高度"
 

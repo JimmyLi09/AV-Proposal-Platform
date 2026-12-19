@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 
 from . import workspace as ws
 from .api import get_db, iso, require_user
+from . import lines
 from .i18n import tr
 from .models import Project, Proposal, Revision, User, utcnow
-from .rules import led, multiface
-from .rules.engine import calculate
+from .rules import multiface
+from .rules.engine import LINES, calculate
 from .versions import latest
 
 router = APIRouter()
@@ -90,9 +91,7 @@ def stage(prop: Proposal, project: Project) -> int:
 def line_label(prop: Proposal, rev: Revision | None = None) -> str:
     inputs = (rev or prop.revisions[-1]).inputs or {}
     multi = inputs.get("shape") not in (None, "", "single")
-    if prop.business_line == "PJ":
-        return tr("多面投影", "Multi-face projection") if multi else tr("投影", "Projection")
-    return tr("多面 LED", "Multi-face LED") if multi else "LED"
+    return lines.get(prop.business_line).label(multi)
 
 
 # ---- 「下一步」的关卡：不能走时写原因 ----
@@ -128,13 +127,13 @@ def gate_inputs(db: Session, prop: Proposal, rev: Revision, out: dict) -> str:
     names = set((result.get("recommendation") or {}).get("missing") or [])
     names |= {m for r in result.get("rules") or [] for m in r.get("missing") or [] if m in defs}
     if (result.get("recommendation") or {}).get("missing"):  # 箱体还没选出来：模组、箱体尺寸是产品库带出的，不算人要填的
-        names -= set(led.PRODUCT_INPUTS)
+        names -= set(LINES[prop.business_line]["product_fed"])
     if names:
         return tr("还缺：", "Still missing: ") + "、".join(_input_label(defs, n) for n in sorted(names))
     return ""
 
 
-def focus(rev: Revision, out: dict) -> dict:
+def focus(rev: Revision, out: dict, fed: frozenset = frozenset()) -> dict:
     """出问题的位置（2026-11-30 Jimmy：不对的地方要 highlight）：要填 / 要确认 / 要选的字段，阻断或出错的规则（多面屏带面号）。"""
     result = out.get("result") or {}
     fields = set(ws.pending(rev))
@@ -143,7 +142,7 @@ def focus(rev: Revision, out: dict) -> dict:
     groups = [("", result.get("rules") or [])] + [(f"{f['id']}:", f.get("rules") or []) for f in result.get("faces") or []]
     for face, rs in groups:
         for r in rs:
-            fields |= {m for m in r.get("missing") or [] if m not in led.PRODUCT_INPUTS}
+            fields |= {m for m in r.get("missing") or [] if m not in fed}
             if r.get("check") == "BLOCK" or r.get("error"):
                 rules.append(face + r["id"])
                 fields |= set(r.get("focus") or [])
@@ -230,7 +229,7 @@ def flow_view(db: Session, prop: Proposal, rev: Revision, out: dict) -> dict:
             if getattr(rev, col) and newest.id != getattr(rev, col):
                 upgrades[part] = newest.version
     return {"flow": {
-        "steps": steps(prop, project, rev, g), "gates": g, "focus": focus(rev, out), "reached": prop.reached,
+        "steps": steps(prop, project, rev, g), "gates": g, "focus": focus(rev, out, frozenset(LINES[prop.business_line]["product_fed"])), "reached": prop.reached,
         "stage": stage(prop, project),
         "dirty": is_dirty(prop), "draft": rev.saved_at is None,
         "version": version_label(prop), "next_version": f"v{prop.revisions[-1].rev_no + (0 if prop.revisions[-1].saved_at is None else 1)}",
@@ -239,7 +238,7 @@ def flow_view(db: Session, prop: Proposal, rev: Revision, out: dict) -> dict:
         "pull": {"changed": changed, "ready": not g["02-04"]},
         "upgrades": upgrades,
         # 2026-12-01：超出常见范围的输入（单位填错等），只提醒、标黄，不挡
-        "warnings": led.sanity(rev.inputs or {}) if prop.business_line == "LED" else [],
+        "warnings": (LINES[prop.business_line].get("sanity") or (lambda _: []))(rev.inputs or {}),
         "line_label": line_label(prop, rev),
         "updated": {"at": iso(prop.updated_at or prop.created_at), "by": (prop.editor.name if prop.editor else None)},
     }}

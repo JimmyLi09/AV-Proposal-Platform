@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text as sql
 from sqlalchemy.orm import Session
 
-from .. import recognition
+from .. import lines, recognition
 from ..api import get_db, iso, require_user
 from ..i18n import stored, text, tr
 from ..models import KbFile, KbItem, KbProject, ProductLibraryVersion, RuleSetVersion, TemplateVersion, User, utcnow
@@ -178,7 +178,7 @@ def list_items(status: Literal["pending", "decided", "all"] = "pending", db: Ses
         q = q.where(KbItem.status == "pending")
     elif status == "decided":
         q = q.where(KbItem.status != "pending").order_by(None).order_by(KbItem.decided_at.desc())
-    names = {line: labels(db, line) for line in ("LED", "PJ")}
+    names = {line: labels(db, line) for line in lines.configured()}
     return [item_out(db, i, names) for i in db.scalars(q)]
 
 
@@ -338,7 +338,7 @@ def project_out(db: Session, p: KbProject, names: dict) -> dict:
 
 @router.get("/projects")
 def list_projects(db: Session = Depends(get_db)):
-    names = {line: labels(db, line) for line in ("LED", "PJ")}
+    names = {line: labels(db, line) for line in lines.configured()}
     return [project_out(db, p, names) for p in db.scalars(select(KbProject).where(KbProject.missing.is_(False))
                                                           .order_by(KbProject.key))]
 
@@ -356,7 +356,7 @@ def set_standard(project_id: int, body: StandardIn, user: User = Depends(require
     db.flush()
     refresh(db, ("rule",))
     db.commit()
-    return project_out(db, p, {line: labels(db, line) for line in ("LED", "PJ")})
+    return project_out(db, p, {line: labels(db, line) for line in lines.configured()})
 
 
 @router.get("/references/{line}")

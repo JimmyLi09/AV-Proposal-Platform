@@ -18,17 +18,17 @@ from .api import get_db, require_user
 from .extract import fields as F
 from .i18n import text, tr
 from .models import KbItem, Project, Proposal, RecognitionVersion, RuleSetVersion, User
+from . import lines
 from .versions import check_base, history, latest, next_label, version_out
 
 router = APIRouter()
-LINES = ("LED", "PJ")
 # 学的时候值要在常见范围里（打字打到一半的「44」不去找）
 RANGES = {"width_mm": (300, 100000), "height_mm": (300, 100000), "pixel_pitch_mm": (0.5, 20),
           "brightness_required_nits": (100, 10000), "signal_sources": (1, 64)}
 
 
 def ensure_seed(db: Session) -> None:
-    for line in LINES:
+    for line in lines.codes():
         if db.scalar(select(RecognitionVersion).where(RecognitionVersion.business_line == line)) is None:
             db.add(RecognitionVersion(business_line=line, version="v1.0", content={"labels": {}},
                                       reason="空的识别写法库：内置写法之外，人加的写法放这里"))
@@ -38,7 +38,7 @@ def ensure_seed(db: Session) -> None:
 def load_extra(db: Session) -> dict[str, list[str]]:
     """两条业务线的写法合在一起（读文件时还不知道是哪条业务线的方案用）。"""
     out: dict[str, list[str]] = {}
-    for line in LINES:
+    for line in lines.codes():
         row = db.scalars(select(RecognitionVersion).where(RecognitionVersion.business_line == line)
                          .order_by(RecognitionVersion.id.desc())).first()
         for field, words in ((row.content if row else {}).get("labels") or {}).items():
@@ -70,7 +70,7 @@ def _validate(content: dict, allowed: set[str]) -> dict:
 
 @router.get("/recognition/{line}")
 def get_wordings(line: str, db: Session = Depends(get_db)):
-    if line not in LINES:
+    if not lines.valid(line):
         raise HTTPException(404)
     return version_out(latest(db, RecognitionVersion, line)) | {
         "fields": _fields(db, line), "versions": [version_out(v, False) for v in history(db, RecognitionVersion, line)]}
@@ -84,7 +84,7 @@ class SaveIn(BaseModel):
 
 @router.post("/recognition/{line}", status_code=201)
 def save_wordings(line: str, body: SaveIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
-    if line not in LINES:
+    if not lines.valid(line):
         raise HTTPException(404)
     base = latest(db, RecognitionVersion, line)
     content = _validate(body.content, {f["name"] for f in _fields(db, line)})

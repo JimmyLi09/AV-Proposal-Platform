@@ -598,4 +598,4 @@ def _pj_diagram(faces: list[dict], proj: dict, values: dict, boq_lines: list[dic
 
 def calculate(content: dict, library: dict, inputs: dict, cabinet_id: str | None, run) -> dict:
     line = content["business_line"]
-    return (calculate_led if line == "LED" else calculate_pj)(content, library, inputs, cabinet_id, run)
+    return {"LED": calculate_led, "PJ": calculate_pj}[line](content, library, inputs, cabinet_id, run)

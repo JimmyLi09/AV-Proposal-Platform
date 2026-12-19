@@ -28,7 +28,7 @@ export default function ShapeFaces({ view, inputs, setInputs }: {
   inputs: Record<string, unknown>;
   setInputs: (v: Record<string, unknown>) => void;
 }) {
-  const led = view.proposal.business_line === "LED";
+  const led = view.proposal.line.family === "screen"; // 屏类（LED 等）每面有高度和朝向；投影类只有墙宽
   const shape = (inputs.shape as string | undefined) ?? view.shapes[0];
   const faces = (inputs.faces as FaceInput[] | undefined) ?? [];
   const corners = (inputs.corners as CornerInput[] | undefined) ?? [];
