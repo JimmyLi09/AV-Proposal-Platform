@@ -9,10 +9,14 @@ import { t } from "./i18n";
 import { fmtDate, fmtSize } from "./labels";
 
 // 多面屏时尺寸在分面里填，确认输入表不再列整屏的尺寸（CR-7）
-const FACE_FIELDS: Record<string, string[]> = { LED: ["width_mm", "height_mm"], PJ: ["wall_width_mm"] };
 
 // 02–04 图纸 · 解析 · 校核（CR-9）：上传（原件存档，永不覆盖）→ 服务器解析 → 中 / 低置信度的字段逐个确认；
 // 宽度不是模组整数倍时只能选吸附值；多面屏几份资料对不上的先选定。输入改了约 1.2 秒后自动保存。
+// 多面时每面单独输入的字段：屏类宽和高都按面，投影类只有墙宽按面（CR-21：按业务线大类，不写死）
+function faceFields(line: WorkspaceView["proposal"]["line"]) {
+  return line.family === "screen" ? line.dims : [line.dims[0]];
+}
+
 export default function SourcesPage({ view, inputs, setInputs, onApply, onReload, onUse, error }: {
   view: WorkspaceView;
   inputs: Record<string, unknown>;
@@ -36,8 +40,8 @@ export default function SourcesPage({ view, inputs, setInputs, onApply, onReload
         </p>
       )}
       <ConfirmInputs view={view} inputs={inputs} setInputs={setInputs} onApply={onApply} error={error}
-        hidden={isMulti(view, inputs) ? FACE_FIELDS[line] : []} />
-      {line === "PJ" && <CompletenessNote view={view} />}
+        hidden={isMulti(view, inputs) ? faceFields(view.proposal.line) : []} />
+      {view.proposal.line.features.includes("completeness") && <CompletenessNote view={view} />}
     </>
   );
 }

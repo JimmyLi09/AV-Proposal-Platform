@@ -6,7 +6,7 @@ import { shapeLabel } from "./Faces";
 import { t } from "./i18n";
 import Unread from "./Unread";
 import Wordings from "./Wordings";
-import { fmtDate, lineLabel } from "./labels";
+import { fmtDate, lineInfo, lineLabel } from "./labels";
 
 const TYPES = ["projects", "specs", "drawings", "boq", "templates"];
 
@@ -20,7 +20,7 @@ function fmt(v: unknown): string {
 /** 项目记录一行写完：业务线 · 屏形 · 点间距 · 尺寸 · 环境 · 安装 / 投影机 · 投射比 */
 export function recordSummary(r: KbRecord): string {
   const i = r.inputs;
-  const [w, h] = r.line === "LED" ? [i.width_mm, i.height_mm] : [i.wall_width_mm, i.wall_height_mm];
+  const [w, h] = (lineInfo(r.line)?.dims ?? ["width_mm", "height_mm"]).map((k) => i[k]);
   const parts = [lineLabel(r.line), shapeLabel(r.shape)];
   if (i.pixel_pitch_mm) parts.push(`P${i.pixel_pitch_mm}`);
   if (w && h) parts.push(`${w} × ${h} mm`);

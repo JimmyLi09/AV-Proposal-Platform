@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Response
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
+from . import lines
 
 router = APIRouter()
 
@@ -98,6 +99,6 @@ def build(line: str) -> bytes:
 def download(line: str):
     if line not in FORMS:
         raise HTTPException(404)
-    name = "requirement-form-LED.xlsx" if line == "LED" else "requirement-form-projection.xlsx"
+    name = lines.get(line).form_file
     return Response(build(line), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

@@ -3,18 +3,21 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import lines
 from ..api import get_db, require_user
 from ..i18n import tr
 from ..models import RuleSetVersion, TemplateVersion, User
 from ..rules.engine import value_names
 from ..versions import check_base, history, latest, next_label, version_out
-from .content import CONTEXT, LINE_NAMES, UNITS, TemplateError, load_seed, validate
+from .content import CONTEXT, UNITS, TemplateError, has_seed, load_seed, validate
 
 router = APIRouter(prefix="/templates")
 
 
 def ensure_seed(db: Session) -> None:
-    for line in LINE_NAMES:
+    for line in lines.codes():
+        if not has_seed(line):  # 新业务线还没准备模板（CR-21）：先不建，准备好种子文件再建
+            continue
         if db.scalar(select(TemplateVersion.id).where(TemplateVersion.business_line == line)) is None:
             db.add(TemplateVersion(business_line=line, version="v1.0", content=load_seed(line),
                                    reason={"LED": "初始模板：客户版 BOQ 默认行（CR-6）"}.get(line, "初始模板：客户版 BOQ 默认行（CR-7）")))

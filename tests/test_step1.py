@@ -128,7 +128,8 @@ def test_new_proposal_starts_at_a_v1_draft(client):
     p = new_project(client)
     r = client.post(f"/api/projects/{p['id']}/proposals", json={"name": "LED-1 Lobby", "business_line": "LED"})
     assert r.status_code == 201
-    assert r.json() | {"id": 0, "created_at": ""} == {
+    assert r.json().pop("line")["code"] == "LED"  # CR-21：方案带业务线信息（名称、大类、功能开关）
+    assert {k: v for k, v in r.json().items() if k != "line"} | {"id": 0, "created_at": ""} == {
         "id": 0, "name": "LED-1 Lobby", "business_line": "LED", "mode": "A",
         "rev_no": 1, "status": "draft", "author": "Jimmy", "created_at": "", "reached": 1,
     }

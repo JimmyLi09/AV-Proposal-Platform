@@ -49,7 +49,7 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
           // 开发清单 F1：老项目卡在旧规则时，05 直接提示升级（原来只在 01 有）
           <div className="warn pull" id="upgrade-05">
             {t("intake.newer", { list: Object.entries(view.flow.upgrades).map(([k, v]) => `${t(`intake.parts.${k}`)} ${v}`).join(" · ") })}{" "}
-            {view.proposal.business_line === "LED" && <span className="muted small">{t("flow.upgradeWhy")} </span>}
+            {view.proposal.line.features.includes("rules_upgrade_note") && <span className="muted small">{t("flow.upgradeWhy")} </span>}
             <button className="btn-primary small" onClick={() => post("upgrade", { parts: Object.keys(view.flow.upgrades) })}>
               {t("intake.upgrade")}
             </button>
@@ -73,7 +73,7 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
           <>
             <Recommendation view={view} onCabinet={onCabinet} onLibrary={() => post("upgrade", { parts: ["library"] })}
               onView={(v) => apply(Promise.resolve(v))} />
-            {view.proposal.business_line === "LED" && <LoadBudget view={view} onRules={() => post("upgrade", { parts: ["rules"] })} />}
+            {view.proposal.line.features.includes("load_budget") && <LoadBudget view={view} onRules={() => post("upgrade", { parts: ["rules"] })} />}
             {view.drawing && <WiringDiagram view={view} drawing={view.drawing} />}
           </>
         )}
@@ -99,7 +99,7 @@ function Recommendation({ view, onCabinet, onLibrary, onView }: {
   const rec = result.recommendation;
   const byId = Object.fromEntries(result.rules.map((r) => [r.id, r])) as Record<string, RuleResult>;
   const value = (rid: string, name: string) => byId[rid]?.lines.find((l) => l.name === name)?.value as string | undefined;
-  const pj = view.proposal.business_line === "PJ";
+  const pj = view.proposal.line.family === "projection";
   const sample = [rec.cabinet?.sample, ...result.rules.filter((r) => ["F11", "F13", "P3", "P11"].includes(r.id)).map((r) => r.status === "sample")].some(Boolean);
   const checks = result.rules.filter((r) => r.check);
   const blocked = !!rec.block || checks.some((r) => r.check === "BLOCK");

@@ -1,9 +1,28 @@
 import { lang, t, tOr } from "./i18n";
 
-export const LINES = ["LED", "PJ"];
+import type { LineInfo } from "./api";
 
+// 业务线（CR-21）：启动时从 /api/lines 读一次，换语言时重读。界面不写死 LED / 投影。
+let lineList: LineInfo[] = [];
+export function setLines(list: LineInfo[]) {
+  lineList = list;
+}
+export const LINES = {
+  map<T>(fn: (code: string) => T): T[] {
+    return lineList.map((l) => fn(l.code));
+  },
+};
+export function lineCodes() {
+  return lineList.map((l) => l.code);
+}
+export function lineInfo(code: string): LineInfo | undefined {
+  return lineList.find((l) => l.code === code);
+}
+export function hasFeature(code: string, feature: string) {
+  return !!lineInfo(code)?.features.includes(feature);
+}
 export function lineLabel(line: string) {
-  return t(`lines.${line}`);
+  return tOr(`lines.${line}`, lineInfo(line)?.name ?? line);
 }
 
 /** 库类页面（产品库 / 规则 / 模板）顶部的业务线切换。 */

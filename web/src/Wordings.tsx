@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, send } from "./api";
 import { t } from "./i18n";
+import { lineCodes, lineLabel } from "./labels";
 
 type Data = {
   id: number; version: string; content: { labels: Record<string, string[]> };
@@ -11,7 +12,7 @@ type Data = {
 // 开发清单 R3（2026-12-04）：识别写法库——内置写法之外，每个字段额外认得的栏名写法（例「LED 屏宽度」→ 屏宽）。
 // 界面直接改，每次保存另存新版本；用这些写法读到的值照样要在确认关确认。从确认中学到的写法在「学到的内容」里采用后加进来（R2）。
 export default function Wordings() {
-  const [line, setLine] = useState("LED");
+  const [line, setLine] = useState(lineCodes()[0]);
   const [data, setData] = useState<Data | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
@@ -46,8 +47,8 @@ export default function Wordings() {
       <div className="row">
         <h2 className="grow">{t("wordings.title")}</h2>
         {data && <span className="tag">{data.version}</span>}
-        {["LED", "PJ"].map((x) => (
-          <button key={x} className={`pill ${line === x ? "active" : ""}`} onClick={() => setLine(x)}>{t(`unread.lines.${x}`)}</button>
+        {lineCodes().map((x) => (
+          <button key={x} className={`pill ${line === x ? "active" : ""}`} onClick={() => setLine(x)}>{lineLabel(x)}</button>
         ))}
       </div>
       <p className="muted small">{t("wordings.intro")}</p>

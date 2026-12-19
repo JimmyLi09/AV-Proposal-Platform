@@ -15,7 +15,7 @@ LINES = {"LED": {"steps": led.STEPS, "precheck": led.size_choices, "auto_pick": 
                  "product_inputs": led.product_inputs, "catalog": led.catalog, "boq": led.boq,
                  "product_fed": led.PRODUCT_INPUTS, "diagram": led.diagram,
                  "boq_context": led.boq_context, "boq_extra": led.BOQ_EXTRA, "suggest": led.suggest,
-                 "overridable": led.OVERRIDABLE},
+                 "overridable": led.OVERRIDABLE, "sanity": led.sanity},
          "PJ": {"steps": pj.STEPS, "precheck": pj.size_choices, "recommend": pj.recommend,
                 "product_inputs": pj.product_inputs, "catalog": pj.catalog, "boq": pj.boq,
                 "product_fed": pj.PRODUCT_INPUTS, "diagram": pj.diagram,

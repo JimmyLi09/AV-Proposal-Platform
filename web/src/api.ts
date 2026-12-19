@@ -19,10 +19,14 @@ export type SourceFile = {
   removed_by: string | null;
 };
 
+/** 注册的业务线（CR-21）：名称、界面大类、宽高字段、打开的功能都从服务器读，不写死。 */
+export type LineInfo = { code: string; name: string; multi_name: string; family: string; dims: [string, string]; features: string[] };
+
 export type Proposal = {
   id: number;
   name: string;
-  business_line: "LED" | "PJ";
+  business_line: string;
+  line: LineInfo;
   mode: string;
   rev_no: number;
   status: string;
@@ -58,7 +62,7 @@ export type WorkbenchRow = {
   project_no: string | null;
   client: string;
   lead: boolean;
-  line: "LED" | "PJ";
+  line: string;
   line_label: string;
   stage: number; // 0 = 01 立项中 … 4 = 07 待审批，5 = 已批准
   version: string;
@@ -95,7 +99,7 @@ export type ProjectBrief = {
   location: string;
   delivery: string;
   notes: string;
-  proposals: { id: number; name: string; business_line: "LED" | "PJ"; line_label: string; version: string }[];
+  proposals: { id: number; name: string; business_line: string; line_label: string; version: string }[];
 };
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -467,7 +471,7 @@ export type Drawing = {
 
 // 资料库（CR-8）
 export type KbFile = { id: number; name: string; rel_path: string; doc_type: string; missing: boolean };
-export type KbRecord = { line: "LED" | "PJ"; shape: string; inputs: Record<string, unknown>; actual: Record<string, number> };
+export type KbRecord = { line: string; shape: string; inputs: Record<string, unknown>; actual: Record<string, number> };
 export type KbOverview = {
   folder: string;
   exists: boolean;
@@ -483,7 +487,7 @@ export type KbOverview = {
 export type KbItem = {
   id: number;
   kind: "product" | "template" | "project" | "rule" | "label";
-  line: "LED" | "PJ";
+  line: string;
   confidence: string;
   status: "pending" | "adopted" | "rejected";
   source: KbFile | null;

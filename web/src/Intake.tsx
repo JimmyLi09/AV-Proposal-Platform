@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Project, ProjectBrief, send, WorkspaceView } from "./api";
 import { t } from "./i18n";
-import { LINES, lineLabel } from "./labels";
+import { LINES, lineCodes, lineLabel } from "./labels";
 
 type Form = { name: string; client: string; location: string; delivery: string; project_no: string; notes: string };
 const FIELDS: (keyof Form)[] = ["name", "client", "location", "delivery", "project_no", "notes"];
@@ -26,7 +26,7 @@ function Fields({ form, set, lead }: { form: Form; set: (f: Form) => void; lead:
 // 「下一步」建好项目和第一个方案（选业务线），绑定当时最新的规则 / 产品库 / 模板版本。
 export function NewIntake({ lead }: { lead: boolean }) {
   const [form, setForm] = useState<Form>({ name: "", client: "", location: "", delivery: "", project_no: "", notes: "" });
-  const [line, setLine] = useState("LED");
+  const [line, setLine] = useState(lineCodes()[0]);
   const [error, setError] = useState("");
 
   async function create(e: FormEvent) {
@@ -81,7 +81,7 @@ export default function IntakePage({ view, apply, onSaving }: {
 }) {
   const p = view.project;
   const [form, setForm] = useState<Form>(() => formOf(p));
-  const [line, setLine] = useState("LED");
+  const [line, setLine] = useState(lineCodes()[0]);
   const dirty = JSON.stringify(form) !== JSON.stringify(formOf(p));
   const valid = form.name.trim() && form.client.trim();
   useEffect(() => {

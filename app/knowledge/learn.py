@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 
+from .. import lines
 from ..extract.fields import LABELS, find_in_text, parse_value
 from ..products.library import FIELDS, name
 from ..rules.engine import LINES, calculate
@@ -259,7 +260,6 @@ def _titles(title: str) -> list[str]:
     return [title]
 
 
-DIMS = {"LED": ("width_mm", "height_mm"), "PJ": ("wall_width_mm", "wall_height_mm")}
 
 
 def placeholders(text: str, line: str) -> str:
@@ -270,7 +270,7 @@ def placeholders(text: str, line: str) -> str:
             text = re.sub(rf"(?<![A-Za-z]){label}(?![A-Za-z])", "{environment_label}", text)
         for label in INSTALLATION_LABEL.values():
             text = re.sub(rf"(?<![A-Za-z]){re.escape(label)}(?![A-Za-z])", "{installation_label}", text)
-    w, h = DIMS[line]
+    w, h = lines.get(line).dims
     return re.sub(r"(\d{3,6})\s*[x×*]\s*(\d{3,6})\s*mm", "{%s} × {%s} mm" % (w, h), text)
 
 

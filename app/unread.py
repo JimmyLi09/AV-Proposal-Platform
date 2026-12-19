@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import lines
 from .api import get_db, iso
 from .extract.run import method_label
 from .i18n import stored
@@ -34,8 +35,9 @@ def hints(text: str | None, limit: int = 15) -> list[str]:
 
 
 @router.get("/unread")
-def unread(line: str = "LED", db: Session = Depends(get_db)):
-    """line：LED / PJ / all（按项目里方案的业务线；项目还没建方案的算在全部里）。"""
+def unread(line: str = "", db: Session = Depends(get_db)):
+    """line：业务线代码或 all（按项目里方案的业务线；项目还没建方案的算在全部里）。空 = 第一条业务线。"""
+    line = line or lines.first()
     files = db.scalars(select(SourceFile).where(SourceFile.removed_at.is_(None), SourceFile.read_status != "reading")
                        .order_by(SourceFile.uploaded_at.desc())).all()
     projects = {p.id: p for p in db.scalars(select(Project)).all()}
@@ -43,8 +45,8 @@ def unread(line: str = "LED", db: Session = Depends(get_db)):
     items = []
     for f in files:
         p = projects[f.project_id]
-        lines = {x.business_line for x in p.proposals}
-        if line != "all" and line not in lines:
+        mine = {x.business_line for x in p.proposals}
+        if line != "all" and line not in mine:
             continue
         if f.read_method == "none" and f.read_status != "failed" and f.file_type != "dwg":  # 这类文件本来就不读（例：视频）
             continue

@@ -5,6 +5,7 @@ import re
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from .. import lines
 from ..models import KbFile, KbProject, Project, Proposal
 
 STOP = {"led", "wall", "screen", "video", "projection", "projector", "project", "proposal", "the", "and", "for"}
@@ -52,8 +53,8 @@ def similar(db: Session, prop: Proposal, inputs: dict, limit: int = 3) -> list[d
         return []
     project = db.get(Project, prop.project_id)
     hits = _hits(db, _words(project.name, project.client, project.location, prop.name), projects)
-    led = prop.business_line == "LED"
-    w, h = ("width_mm", "height_mm") if led else ("wall_width_mm", "wall_height_mm")
+    w, h = lines.get(prop.business_line).dims
+    screen = lines.get(prop.business_line).family == "screen"
     mine = _area(inputs, w, h)
     out = []
     for key, p in projects.items():
@@ -67,14 +68,14 @@ def similar(db: Session, prop: Proposal, inputs: dict, limit: int = 3) -> list[d
             score += 2
             reasons.append({"code": "shape", "shape": _shape(rec.get("shape"))})
         a, b = inputs.get("pixel_pitch_mm"), rec["inputs"].get("pixel_pitch_mm")
-        if led and a and b:
+        if screen and a and b:  # 屏类按点间距比
             if a == b:
                 score += 3
                 reasons.append({"code": "pitch_same", "pitch": b})
             elif abs(a - b) / max(a, b) <= 0.25:
                 score += 1
                 reasons.append({"code": "pitch_near", "mine": a, "theirs": b})
-        for field in ("environment", "installation") if led else ("projector",):
+        for field in ("environment", "installation") if screen else ("projector",):
             if inputs.get(field) and inputs.get(field) == rec["inputs"].get(field):
                 score += 1
                 reasons.append({"code": "same", "field": field, "value": inputs[field]})

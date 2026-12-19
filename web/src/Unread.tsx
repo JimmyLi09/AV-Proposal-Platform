@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "./api";
 import { t } from "./i18n";
+import { lineCodes, lineLabel } from "./labels";
 
 type Item = {
   id: number; project: string; project_id: number; proposal_id: number | null; filename: string; file_type: string;
@@ -11,7 +12,7 @@ type Data = { counts: Record<string, number>; items: Item[] };
 // 开发清单 R1（2026-12-04）：「没认出来」清单——读完却一个尺寸都没认出（C 级）或读取失败的项目文件。
 // 读到的原文和里面像尺寸的写法列出来，用来决定给识别加哪些写法。
 export default function Unread() {
-  const [line, setLine] = useState("LED");
+  const [line, setLine] = useState(lineCodes()[0]);
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -24,8 +25,8 @@ export default function Unread() {
     <section className="card">
       <div className="row">
         <h2 className="grow">{t("unread.title")}</h2>
-        {["LED", "PJ", "all"].map((x) => (
-          <button key={x} className={`pill ${line === x ? "active" : ""}`} onClick={() => setLine(x)}>{t(`unread.lines.${x}`)}</button>
+        {[...lineCodes(), "all"].map((x) => (
+          <button key={x} className={`pill ${line === x ? "active" : ""}`} onClick={() => setLine(x)}>{x === "all" ? t("unread.lines.all") : lineLabel(x)}</button>
         ))}
       </div>
       <p className="muted small">{t("unread.intro")}</p>

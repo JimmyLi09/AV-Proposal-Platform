@@ -11,7 +11,6 @@ from ..i18n import tr
 
 UNITS = ["sqm", "set", "lot", "pcs"]
 NAME = re.compile(r"\{(\w+)\}")
-LINE_NAMES = ["LED", "PJ"]
 CONTEXT = {"proposal_name", "project_name"}  # 除了规则里的名字，模板还能用方案名、项目名
 # 条款（第 8 步）：always 始终加入；missing_drawings 资料齐全度不是 A 级时加入（投影）；也可以写某个规则结果的名字，有值时加入
 CLAUSE_WHEN = {"always", "missing_drawings"}
@@ -21,6 +20,10 @@ PAGES = ["A4", "A3L"]  # 方案书纸张：A4 竖向、A3 横向（投影专属�
 
 class TemplateError(ValueError):
     pass
+
+
+def has_seed(line: str) -> bool:
+    return (Path(__file__).parent / f"seed_{line.lower()}.json").exists()
 
 
 def load_seed(line: str) -> dict:
