@@ -21,6 +21,7 @@ from .i18n import stored, text, tr, unit, use
 from .models import (ExtractedField, ProductLibraryVersion, Project, Proposal, Revision, RuleSetVersion, TemplateVersion,
                      User, utcnow)
 from .knowledge.similar import similar
+from .knowledge.cases import similar_cases
 from . import lines, recognition
 from .rules import multiface
 from .rules.engine import LINES, calculate
@@ -247,6 +248,7 @@ def view(db: Session, prop: Proposal, rev=None) -> dict:
         "shape_guess": multiface.guess_shape(prop.business_line, " ".join(
             f.read_text or "" for f in db.get(Project, prop.project_id).files)),
         "similar": similar(db, prop, rev.inputs or {}),  # 相似以往项目（CR-8）
+        "similar_cases": similar_cases(db, prop.business_line, rev.inputs or {}),  # 历史案例里最像的屏（CR-16）
     }
     out |= review_view(db, prop, rev, out)
     # 05 → 06 的关卡只看自动分组（见 flow.gate_design）；有手动调整时另算一份，只给关卡用，不放进返回结果

@@ -197,6 +197,7 @@ export type RunResult = {
   auto?: Record<string, { from: number; to: number; options: number[] }>; // 系统先选的尺寸（待确定）
   assumed?: Record<string, unknown>; // 资料没写、系统按缺省值算的输入（待确定）
   rules: RuleResult[];
+  values?: Record<string, unknown>;
   recommendation: Recommendation;
   boq: BoqLine[];
   diagram: Diagram | null;
@@ -394,6 +395,7 @@ export type WorkspaceView = {
   shapes: string[];
   shape_guess: string;
   similar: Similar[];
+  similar_cases?: import("./Cases").CaseRow[]; // CR-16：历史案例里最像的屏
   // 第 6 步：审核关与 Rev
   revisions: RevSummary[];
   viewing_latest: boolean;

@@ -3,6 +3,7 @@ import { send, WorkspaceView } from "./api";
 import { InputField, optionLabel } from "./Calc";
 import { t } from "./i18n";
 import { SimilarProjects } from "./Knowledge";
+import { SimilarCases } from "./Cases";
 import { fmtDate } from "./labels";
 
 export const conf = (c: string) => t(`confirm.conf.${c}`);
@@ -142,6 +143,7 @@ export default function ConfirmInputs({ view, inputs, setInputs, onApply, error,
         {error && <span className="error">{error}</span>}
       </div>
       <SimilarProjects list={view.similar} />
+      <SimilarCases view={view} onApply={onApply} step="04" />
     </section>
   );
 }

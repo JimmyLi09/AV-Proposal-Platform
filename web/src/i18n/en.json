@@ -80,6 +80,49 @@
     "when": "When {when}: ",
     "why": "Why this number"
   },
+  "cases": {
+    "all": "All statuses",
+    "c": {
+      "cabinet": "Cabinet",
+      "client": "Client",
+      "data": "Data cables",
+      "kw": "kW",
+      "name": "Project",
+      "pitch": "Pitch",
+      "power": "Power cables",
+      "remarks": "Remarks",
+      "size": "Size mm",
+      "sqm": "m²",
+      "year": "Year"
+    },
+    "count": "Showing {n} screens (up to 300)",
+    "f": {
+      "area_max": "Area ≤ m²",
+      "area_min": "Area ≥ m²",
+      "pitch_max": "Pitch ≤",
+      "pitch_min": "Pitch ≥",
+      "q": "Project / client / model",
+      "status": "Status"
+    },
+    "fromPlatform": "Platform",
+    "import": "Import sheet (xlsx)",
+    "imported": "{n} screens · from {file} · {by} · {at}",
+    "importing": "Importing…",
+    "intro": "Re-importing replaces all cases from the sheet; cases added automatically from approved proposals (marked Platform) stay. Pitch is read from the model column, cabinet from remarks. Cases are for reference only; quantities still come from the rules.",
+    "line": "Business line",
+    "mine": "This project (by rules)",
+    "none": "Nothing imported yet. Import the company sheet \"All the Project Links\" (LED ongoing and completed sheets); one row per screen.",
+    "search": "Search",
+    "similar": "Similar historical cases",
+    "similarIntro": "The closest screens in the case library by area, pitch and aspect ratio. For comparison only: Use fills in the suggested pitch; quantities follow the rules.",
+    "status": {
+      "approved": "Approved on platform",
+      "completed": "Completed",
+      "ongoing": "Ongoing"
+    },
+    "title": "Historical cases",
+    "usePitch": "Use P{p}"
+  },
   "common": {
     "cancel": "Cancel",
     "change": "Change",
