@@ -5,6 +5,7 @@ import ConfirmInputs from "./Confirm";
 import ShapeFaces, { isMulti } from "./Faces";
 import { Conflicts } from "./Multi";
 import ServerImport from "./ServerImport";
+import VisionPanels from "./Vision";
 import { t } from "./i18n";
 import { fmtDate, fmtSize } from "./labels";
 
@@ -30,6 +31,7 @@ export default function SourcesPage({ view, inputs, setInputs, onApply, onReload
   return (
     <>
       <Files project={view.project.id} line={line} files={view.files} removed={view.removed_files} onUploaded={onReload} />
+      <VisionPanels files={view.files} onChanged={onReload} />
       <ShapeFaces view={view} inputs={inputs} setInputs={setInputs} />
       {view.result && <Choices result={view.result} onPick={(k, v) => setInputs({ ...inputs, [k]: v })} />}
       <Assumed result={view.result} />

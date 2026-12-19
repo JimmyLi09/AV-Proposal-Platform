@@ -75,6 +75,10 @@ class SourceFile(Base):
     read_note: Mapped[str | None] = mapped_column(Text)
     read_text: Mapped[str | None] = mapped_column(Text)  # 读到的文字（前 2000 字），供核对
     read_at: Mapped[datetime | None]
+    # CR-14：图片智能判读（视觉模型的结果：这是什么图、读到什么、用了哪个引擎；没用上时记原因）
+    vision: Mapped[dict | None] = mapped_column(JSON)
+    # 这张图的用途，人确认的（site 要施工的现场 / ref 参考效果，尺寸不用 / other 只是资料，不进方案）；空 = 还没确认
+    intent: Mapped[str | None] = mapped_column(String(10))
     removed_at: Mapped[datetime | None]
     removed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
@@ -304,4 +308,14 @@ class KbSetting(Base):
 
     key: Mapped[str] = mapped_column(String(40), primary_key=True)
     value: Mapped[dict] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class AppSetting(Base):
+    """界面里改的平台设置（例：CR-14 视觉模型的地址、模型名、超时）。部署配置仍在 deploy.yaml。"""
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)

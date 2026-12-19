@@ -4,9 +4,12 @@ import { t } from "./i18n";
 import { fmtDateTime, fmtSize } from "./labels";
 import { roleLabel, ROLES } from "./Login";
 
+type VisionSettings = { enabled: boolean; model: string; url: string; timeout_s: number; keep_alive_min: number };
+type VisionStatus = { local: boolean; service: boolean; version: string; installed: boolean; size_gb: number | null; params: string; error: string };
 type Backup = { name: string; size: number; at: string };
 type Progress = { running: boolean; done: number; total: number; by: string; started: string; name: string | null; error: string | null };
 type SettingsData = {
+  vision: VisionSettings;
   users: (User & { proposals: number })[];
   server: { port: number; data_dir: string; kb_dir: string; backup_dir: string; project_platform: string; dwg: boolean; version: string | null; import_dir: string | null };
   backups: Backup[];
@@ -170,6 +173,70 @@ export default function Settings() {
         ) : <p className="muted">{t("settings.noBackups")}</p>}
         <p className="muted small">{t("settings.restore")}</p>
       </section>
+      <VisionSection initial={s.vision} />
     </>
+  );
+}
+
+// CR-14：视觉模型（本机 Ollama）。地址只能是本机或公司内网，图片不出内网。
+function VisionSection({ initial }: { initial: VisionSettings }) {
+  const [v, setV] = useState(initial);
+  const [status, setStatus] = useState<VisionStatus | null>(null);
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMsg("");
+    try {
+      setV(await send<VisionSettings>("PUT", "/settings/vision", v));
+      setMsg(t("vision.saved"));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+  async function test() {
+    setStatus(null);
+    setStatus(await api<VisionStatus>("/settings/vision/status"));
+  }
+  return (
+    <section className="card">
+      <h2>{t("vision.settingsTitle")}</h2>
+      <p className="muted small">{t("vision.settingsIntro")}</p>
+      <form onSubmit={save} className="form-grid">
+        <label className="check">
+          <input type="checkbox" checked={v.enabled} onChange={(e) => setV({ ...v, enabled: e.target.checked })} /> {t("vision.enabled")}
+        </label>
+        <label>
+          {t("vision.url")}
+          <input value={v.url} onChange={(e) => setV({ ...v, url: e.target.value })} />
+        </label>
+        <label>
+          {t("vision.model")}
+          <input value={v.model} onChange={(e) => setV({ ...v, model: e.target.value })} />
+        </label>
+        <label>
+          {t("vision.timeout")}
+          <input type="number" value={v.timeout_s} onChange={(e) => setV({ ...v, timeout_s: Number(e.target.value) })} />
+        </label>
+        <label>
+          {t("vision.keepAlive")}
+          <input type="number" value={v.keep_alive_min} onChange={(e) => setV({ ...v, keep_alive_min: Number(e.target.value) })} />
+        </label>
+        <div className="actions">
+          <button className="btn-primary">{t("common.save")}</button>
+          <button type="button" className="btn" onClick={test}>{t("vision.test")}</button>
+        </div>
+      </form>
+      {error && <p className="error">{error}</p>}
+      {msg && <p className="ok">{msg}</p>}
+      {status && (
+        <p className={status.service && status.installed ? "ok" : "warn"}>
+          {!status.service ? t("vision.statusDown", { error: status.error })
+            : !status.installed ? t("vision.statusNoModel", { model: v.model })
+            : t("vision.statusOk", { version: status.version, params: status.params, size: status.size_gb ?? "" })}
+        </p>
+      )}
+    </section>
   );
 }

@@ -2,6 +2,23 @@ import { Lang, lang, t } from "./i18n";
 
 export type User = { id: number; name: string; role: string; lang: Lang };
 
+/** CR-14：视觉模型判读结果（engine 不是 vision 时只有 fallback 原因）。 */
+export type VisionJudgement = {
+  engine: string;
+  fallback: string | null;
+  model?: string;
+  seconds?: number;
+  kind: string | null;
+  kind_confidence: number;
+  space: string;
+  description: string;
+  intent_guess: string | null;
+  intent_reason: string;
+  other_text: string[];
+  info: { key: string; value: number; unit: string; source: string }[];
+  dropped: { key: string; raw: string; why: string }[];
+};
+
 export type SourceFile = {
   id: number;
   filename: string;
@@ -15,6 +32,8 @@ export type SourceFile = {
   read_method: string;
   read_note: string;
   fields_found: number;
+  vision: VisionJudgement | null;
+  intent: string | null;
   removed_at: string | null;
   removed_by: string | null;
 };

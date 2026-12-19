@@ -934,6 +934,65 @@
     "unsaved": "Unsaved changes",
     "version": "Version"
   },
+  "vision": {
+    "aiGuess": "AI guess",
+    "confirmBelow": "Everything read is a candidate: confirm each value in Confirm inputs below before it is used; quantities come only from the rules.",
+    "description": "Scene",
+    "dropped": "Not used:",
+    "enabled": "Use the vision model (pictures go to the vision model first, OCR when it cannot read them)",
+    "engine": "Local vision model {model} · free · pictures stay on the network · {s} s",
+    "fallback": {
+      "bad_output": "Vision model output unreadable;",
+      "model_missing": "Vision model not installed on the server;",
+      "vision_down": "Vision model service unreachable;",
+      "vision_failed": "Vision model error;",
+      "vision_off": "Vision model is off;",
+      "vision_timeout": "Vision model timed out;"
+    },
+    "info": {
+      "mount_height": "Height above floor",
+      "power_distance": "To distribution board"
+    },
+    "intent": "What this picture is for (AI guesses, please confirm)",
+    "intentHelp": {
+      "other": "Not used in the proposal",
+      "ref": "Sizes from site; picture only for shape and look",
+      "site": "Use the sizes on the picture"
+    },
+    "intents": {
+      "other": "Information only",
+      "ref": "Reference look",
+      "site": "Site to build"
+    },
+    "keepAlive": "Unload model after idle (min)",
+    "kind": {
+      "drawing": "Drawing",
+      "drawing_screenshot": "Drawing screenshot",
+      "render": "Render",
+      "screenshot": "Screenshot",
+      "site_photo": "Site photo",
+      "unrelated": "Unrelated"
+    },
+    "model": "Model",
+    "ocrUsed": "{n} file(s) read with OCR instead.",
+    "otherText": "Other text on the picture",
+    "saved": "Saved",
+    "screenshotWarn": "This is a screenshot or photo of a drawing: sizes read from it are only a reference. Ask the client for the DXF / PDF.",
+    "settingsIntro": "Pictures are first read by the vision model on this server (Ollama, open source, free): what kind of picture it is and the sizes written on it. The address must be this server or the company network; pictures never leave it. The model only reads; it never calculates quantities.",
+    "settingsTitle": "Vision model",
+    "space": "Seen",
+    "statusDown": "Cannot reach the vision model service: {error}",
+    "statusNoModel": "Service is up but model {model} is not installed (IT runs ollama pull {model} on the server)",
+    "statusOk": "OK: Ollama {version} · model {params} · {size} GB",
+    "sure": "{n}% sure",
+    "test": "Test",
+    "timeout": "Timeout (s)",
+    "url": "Service address",
+    "whatIsIt": "What is it",
+    "why": "AI's reason:",
+    "why_range": "out of range",
+    "why_reused": "same number already used as width / height"
+  },
   "wb": {
     "all": "All {n} proposals",
     "approved": "Approved",

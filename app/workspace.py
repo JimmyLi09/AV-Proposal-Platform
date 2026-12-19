@@ -139,11 +139,18 @@ def client_boq(db: Session, prop: Proposal, used: dict, result: dict | None, edi
     return build(used["template"].content, result["values"] | names, edits, set(result["manual"]))
 
 
+REF_SKIP = {"width_mm", "height_mm", "nearest_viewing_m", "signal_run_m"}
+
+
 def candidates(db: Session, prop: Proposal) -> dict[str, list]:
     """项目文件里认出的候选值，按置信度排（同置信度按文件上传顺序）。"""
     out: dict[str, list] = {}
     for f in db.get(Project, prop.project_id).files:
+        if f.intent == "other":  # CR-14：人确认「只是资料」的图不进方案
+            continue
         for x in f.extracted:
+            if f.intent == "ref" and x.field in REF_SKIP:  # 参考效果：尺寸按现场，图上的尺寸不用
+                continue
             out.setdefault(field_of(prop, x.field), []).append(
                 {"id": x.id, "value": x.value, "confidence": x.confidence, "file_id": f.id, "filename": f.filename,
                  "location": stored(x.location), "snippet": x.snippet, "crop": bool(x.crop_path)})

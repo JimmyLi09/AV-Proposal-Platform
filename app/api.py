@@ -50,6 +50,8 @@ def file_out(f: SourceFile) -> dict:
         "size": f.size, "sha256": f.sha256, "uploaded_by": f.uploader.name, "uploaded_at": iso(f.uploaded_at),
         "read_status": f.read_status, "read_method": method_label(f.read_method),
         "read_note": stored(f.read_note), "fields_found": len(f.extracted),
+        # CR-14：视觉模型判读（技术细节只在设置页「检测」里看，这里不给）
+        "vision": {k: v for k, v in f.vision.items() if k != "detail"} if f.vision else None, "intent": f.intent,
         "removed_at": iso(f.removed_at), "removed_by": f.remover.name if f.remover else None,
     }
 
@@ -318,6 +320,21 @@ def download_file(file_id: int, request: Request, db: Session = Depends(get_db))
     if f is None:
         raise HTTPException(404, tr("文件不存在", "File not found"))
     return FileResponse(request.app.state.data_dir / f.stored_path, filename=f.filename)
+
+
+class IntentIn(BaseModel):
+    intent: Literal["site", "ref", "other"] | None
+
+
+@router.put("/files/{file_id}/intent")
+def set_intent(file_id: int, body: IntentIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """CR-14：这张图的用途（AI 先猜，人确认）。参考效果的图尺寸不进候选值；只是资料的图整张不进方案。"""
+    f = db.get(SourceFile, file_id)
+    if f is None:
+        raise HTTPException(404, tr("文件不存在", "File not found"))
+    f.intent = body.intent
+    db.commit()
+    return file_out(f)
 
 
 # ---- Proposal 与 Rev ----

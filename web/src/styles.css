@@ -284,3 +284,20 @@ a.btn-primary, a.btn-outline { display: inline-flex; align-items: center; text-d
 
 /* R1「没认出来」清单：读到的原文 */
 .read-text { white-space: pre-wrap; max-height: 240px; overflow: auto; font-size: 12px; background: #f7f5f0; padding: 8px; margin: 0; }
+
+/* CR-14：图片智能判读面板 */
+.vision .vision-body { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.vision-thumb { flex: 0 0 260px; max-width: 100%; max-height: 200px; object-fit: contain; background: #111418; border-radius: 8px; }
+.vision-facts { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.vision dl.facts { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 0; }
+.vision dl.facts dt { color: var(--muted, #5f6368); }
+.vision dl.facts dd { margin: 0; }
+.vision-intent { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vision-intent legend { font-weight: 600; margin-bottom: 6px; }
+.vision-intent label { border: 1px solid var(--line, #e4ded3); border-radius: 8px; padding: 10px; display: flex; gap: 8px; cursor: pointer; }
+.vision-intent label.picked { border: 2px solid var(--navy, #1b2438); }
+@media (max-width: 720px) { .vision-intent { grid-template-columns: 1fr; } }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-items: end; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; }
+.form-grid label.check { flex-direction: row; align-items: center; grid-column: 1 / -1; }
+.form-grid .actions { display: flex; gap: 8px; }
