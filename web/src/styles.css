@@ -323,3 +323,11 @@ a.btn-primary, a.btn-outline { display: inline-flex; align-items: center; text-d
 .choice-grid label { border: 1px solid var(--line, #e4ded3); border-radius: 8px; padding: 10px; display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 400; }
 .choice-grid label.picked { border: 2px solid var(--navy, #1b2438); }
 .project-picker select { max-width: 360px; }
+
+/* CR-20：资料库页签与「用在哪」 */
+.kb-tabs { margin: 4px 0 12px; flex-wrap: wrap; }
+.pill.later { border-style: dashed; }
+.pill.later:not(.active) { color: var(--muted); }
+.uses dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.uses dt { font-weight: 600; }
+.uses dd { margin: 0; }

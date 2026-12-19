@@ -152,6 +152,16 @@ export default function Knowledge() {
   const [projects, setProjects] = useState<KbProject[]>([]);
   const [show, setShow] = useState<"pending" | "decided">("pending");
   const [error, setError] = useState("");
+  const tabOf = () => {
+    const k = window.location.hash.split("/")[2];
+    return TABS.includes(k) ? k : TABS[0];
+  };
+  const [tab, setTab] = useState(tabOf);
+  useEffect(() => {
+    const on = () => setTab(tabOf());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const timer = useRef<number | undefined>(undefined);
 
   async function loadLists(s = show) {
@@ -242,11 +252,27 @@ export default function Knowledge() {
         ))}
       </div>
 
-      <CaseLibrary />
-      <Unread />
-      <Samples />
-      <Wordings />
+      <div className="row tight kb-tabs" role="tablist">
+        {TABS.map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={`pill ${tab === k ? "active" : ""} ${k === "price" ? "later" : ""}`}
+            onClick={() => { window.location.hash = `#/knowledge/${k}`; }}>
+            {t(`kb.tabs.${k}`)}
+          </button>
+        ))}
+      </div>
 
+      {tab === "cases" && <CaseLibrary />}
+      {tab === "unread" && <Unread />}
+      {tab === "samples" && <Samples />}
+      {tab === "wordings" && <Wordings />}
+      {tab === "price" && (
+        <section className="card">
+          <h2>{t("kb.tabs.price")}</h2>
+          <p className="muted">{t("kb.price")}</p>
+        </section>
+      )}
+
+      {tab === "projects" && (<>
       <section className="card">
         <h2>{t("kb.import.title")}</h2>
         <div className="row">
@@ -295,7 +321,10 @@ export default function Knowledge() {
       </section>
 
       <Search />
+      <Projects projects={projects} onStandard={setStandard} />
+      </>)}
 
+      {tab === "learned" && (
       <section className="card">
         <div className="row">
           <h2 className="grow">{t("kb.learnedTitle")}</h2>
@@ -377,20 +406,34 @@ export default function Knowledge() {
         )}
       </section>
 
-      <Projects projects={projects} onStandard={setStandard} />
+      )}
 
-      <section className="card">
-        <h2>{t("kb.used.title")}</h2>
-        <div className="tiles">
-          {["similar", "product", "boq", "regression"].map((k) => (
-            <div key={k} className="tile">
-              <b>{t(`kb.used.${k}`)}</b>
-              <span className="muted small">{t(`kb.used.${k}Text`)}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <Uses tab={tab} />
     </>
+  );
+}
+
+// CR-20：资料库 7 个页签，顺序同原型；价格库是第二步，先占位（没有任何输入）
+const TABS = ["cases", "projects", "samples", "unread", "wordings", "learned", "price"];
+// 每个页签：从哪来、同步到哪、影不影响数量
+const USES: Record<string, string[]> = {
+  cases: ["from", "to", "qty"], projects: ["from", "to", "qty"], samples: ["from", "to", "qty"], unread: ["from", "to", "qty"],
+  wordings: ["from", "to", "qty"], learned: ["from", "to", "qty"], price: ["to"],
+};
+
+function Uses({ tab }: { tab: string }) {
+  return (
+    <section className="card uses">
+      <h2>{t("kb.uses.title")}</h2>
+      <dl className="small">
+        {USES[tab].map((k) => (
+          <Fragment key={k}>
+            <dt>{t(`kb.uses.${k}`)}</dt>
+            <dd>{t(`kb.uses.${tab}.${k}`)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
   );
 }
 

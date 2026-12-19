@@ -501,17 +501,55 @@
       "title": "Upload files",
       "type": "Document type"
     },
-    "used": {
-      "boq": "BOQ wording",
-      "boqText": "Line wording from past BOQs that the template does not have yet becomes a default template row once accepted, with sizes and pixel pitch replaced by rule results.",
-      "product": "Product specs",
-      "productText": "Load, network ports, brightness, power and lumens read from spec sheets replace the sample values in the product library once accepted.",
-      "regression": "Regression comparison",
-      "regressionText": "Completed projects are compared line by line with the rule results; differences are listed as a reference for adjusting coefficients.",
-      "similar": "Similar projects",
-      "similarText": "When confirming inputs, the 3 most similar past projects are listed so you can compare size, screen shape and their solution directly.",
-      "title": "Where it is used"
-    }
+    "tabs": {
+      "cases": "Past cases",
+      "projects": "Past projects · standard answers",
+      "samples": "Reading samples",
+      "unread": "Unread files",
+      "wordings": "Wordings",
+      "learned": "Learned",
+      "price": "Prices · phase 2"
+    },
+    "uses": {
+      "title": "Where it is used",
+      "from": "Comes from",
+      "to": "Syncs to",
+      "qty": "Affects quantities?",
+      "cases": {
+        "from": "Company statistics sheet (re-import replaces it); one row added when a proposal is approved (source = platform); one row when a past-project record is adopted (source = knowledge base).",
+        "to": "\"Similar cases\" in 02–04 confirm and 05 configuration; sizes and pitch can be applied in one click (still need confirming).",
+        "qty": "No. Reference only; quantities still come from the rules."
+      },
+      "projects": {
+        "from": "Knowledge folder scan (drawings, BOQs, proposals, spec sheets), grouped by project number; records are adopted in Learned.",
+        "to": "Projects marked as standard answers: \"Check standard answers\" on the rules page before saving; similar projects in 02–04; adopted records sync to past cases.",
+        "qty": "Not directly. Differences are listed; changing coefficients means saving a new rules version."
+      },
+      "samples": {
+        "from": "Uploads, or one click from Unread files (a copy; the original is kept).",
+        "to": "Re-run on first start of a new release, a vision model change, or a new wordings version, compared with the last run.",
+        "qty": "No. Samples never go into a proposal."
+      },
+      "unread": {
+        "from": "Project files where no size was recognised (grade C) or reading failed.",
+        "to": "One click into reading samples; size-like wordings become suggestions in Learned after manual edits in 02–04, and go into Wordings when adopted.",
+        "qty": "No. View only; originals are not changed."
+      },
+      "wordings": {
+        "from": "New versions saved by hand; wordings adopted in Learned.",
+        "to": "Extra column names recognised when reading files; reading samples re-run after a new version.",
+        "qty": "Not directly, but it changes the candidate values read; they still need confirming one by one."
+      },
+      "learned": {
+        "from": "What the scan and 02–04 edits learned: product parameters, BOQ wordings, project records, rule differences, wordings.",
+        "to": "When adopted: new versions of the product library / templates / wordings; project records sync to past cases. Every item needs a human click and can be undone.",
+        "qty": "Product parameters and templates affect new results: a new version is saved, ongoing projects are prompted to upgrade, locked revs stay unchanged."
+      },
+      "price": {
+        "to": "Phase 2: unit prices, price versions and quotations come after the functions are stable. There is no price entry yet."
+      }
+    },
+    "price": "Prices are phase 2: unit prices, price versions and quotations come once the functions are stable. This is a placeholder; there is no price entry in the platform yet."
   },
   "lines": {
     "LED": "LED Screen",
@@ -876,7 +914,20 @@
     "tryIntro": "Filled in with the 143-Royal Plaza LED-1 inputs by default; the cabinet is recommended from the product library. After changing parameters or formulas, results for “{version}” and “After change” are shown side by side. Click a row to expand the formula.",
     "value": "Value",
     "whenHint": "Condition (when), e.g. pixel_pitch_mm < 2",
-    "whenLabel": "{rule} {name} condition {no}"
+    "whenLabel": "{rule} {name} condition {no}",
+    "std": {
+      "title": "Standard-answer regression",
+      "intro": "Past projects marked as standard answers are calculated with the current version and with this edit, and compared line by line with the actual quantities. Fewer matches are shown in red; saving is not blocked (coefficients may need to change), so check before saving.",
+      "run": "Check standard answers",
+      "runDraft": "Check this edit against standard answers",
+      "none": "No past project is marked as a standard answer yet (mark them under Knowledge → Past projects · standard answers).",
+      "worse": "Worse after this edit: {names}",
+      "project": "Project",
+      "now": "Current {version}",
+      "new": "After edit",
+      "diff": "Differences",
+      "actual": "actual"
+    }
   },
   "settings": {
     "addName": "+ Add name",

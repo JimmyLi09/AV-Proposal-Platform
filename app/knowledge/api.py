@@ -22,7 +22,7 @@ from ..storage import safe_name, save_original
 from ..templates.content import TemplateError
 from ..templates.content import validate as validate_template
 from ..versions import latest, next_label
-from . import learn
+from . import cases, learn
 from .scan import TYPES, enabled_types, has_changes, put_setting, refresh, scan, setting, type_dirs, unknown_folders
 
 router = APIRouter(prefix="/kb")
@@ -280,6 +280,7 @@ def adopt_project(db: Session, i: KbItem, user: User) -> dict:
     p = _project(db, i.payload["project_key"])
     before = p.record
     p.record, p.record_version, p.record_by, p.record_at = i.payload["record"], p.record_version + 1, user.id, utcnow()
+    cases.sync_kb_project(db, p.key, p.record, p.project_no)  # CR-20：以往项目 → 历史案例
     return {"target": "project", "version": f"v{p.record_version}", "before": before}
 
 
@@ -287,6 +288,7 @@ def undo_project(db: Session, i: KbItem, user: User) -> None:
     p = _project(db, i.payload["project_key"])
     if p.record == i.payload["record"]:
         p.record, p.record_version, p.record_by, p.record_at = i.result["before"], p.record_version + 1, user.id, utcnow()
+        cases.sync_kb_project(db, p.key, p.record, p.project_no)
 
 
 ADOPT = {"product": adopt_product, "template": adopt_template, "project": adopt_project,

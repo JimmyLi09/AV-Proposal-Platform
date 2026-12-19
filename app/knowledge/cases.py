@@ -216,7 +216,7 @@ def similar_cases(db: Session, line: str, inputs: dict, limit: int = 3) -> list[
 
 def add_approved(db: Session, prop, result: dict | None, rev) -> None:
     """CR-20：方案批准后自动加进历史案例（来源 = 平台），以后的项目就能对照它。同一方案重新批准替换旧的一条。"""
-    if not result or prop.business_line not in SHEETS:
+    if not result or not lines.valid(prop.business_line):
         return
     w_key, h_key = lines.get(prop.business_line).dims
     inputs = rev.inputs or {}
@@ -231,3 +231,17 @@ def add_approved(db: Session, prop, result: dict | None, rev) -> None:
                       kw=values.get("power_kw"), power_cable=str(values.get("power_cables") or "") or None,
                       data_cable=str(values.get("data_cables") or "") or None, year=utcnow().year,
                       remarks=f"v{rev.rev_no}", imported_at=utcnow()))
+
+
+def sync_kb_project(db: Session, key: str, record: dict | None, project_no: str | None = None) -> None:
+    """CR-20：资料库「以往项目」的记录采用（或撤销）后，同步成一条历史案例（来源 = 资料库）；记录没了就删掉那条。"""
+    db.execute(delete(CaseRecord).where(CaseRecord.source == "kb", CaseRecord.imported_from == key))
+    if not record or not lines.valid(record.get("line", "")):
+        return
+    w_key, h_key = lines.get(record["line"]).dims
+    inputs, actual = record.get("inputs") or {}, record.get("actual") or {}
+    w, h = inputs.get(w_key), inputs.get(h_key)
+    db.add(CaseRecord(business_line=record["line"], source="kb", status="completed", ref_no=project_no, name=key,
+                      width_mm=w, height_mm=h, sqm=round(w * h / 1e6, 2) if w and h else None,
+                      pitch=inputs.get("pixel_pitch_mm"), power_cable=str(actual.get("power_cables") or "") or None,
+                      data_cable=str(actual.get("data_cables") or "") or None, imported_from=key, imported_at=utcnow()))
