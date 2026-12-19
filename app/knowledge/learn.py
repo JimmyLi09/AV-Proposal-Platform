@@ -254,6 +254,9 @@ TITLE_VALUES = {"processor_title": ["Video processor", "Video processor with sen
 
 
 def _titles(title: str) -> list[str]:
+    from ..boq import OPTIONAL
+    for n in OPTIONAL:  # CR-18：辅材型号没入库时是空的，按没有它的写法比
+        title = title.replace("{" + n + "}", "")
     for n, values in TITLE_VALUES.items():
         if "{" + n + "}" in title:
             return [title.replace("{" + n + "}", v) for v in values]

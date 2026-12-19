@@ -18,6 +18,9 @@ NEED = {
     "controller": [("capacity_px", "带载像素", "pixel capacity", "block"), ("ports", "网口数", "ports", "block")],
     "processor": [("max_px", "带载像素", "pixel capacity", "block"), ("inputs", "输入路数", "inputs", "block")],
 }
+MISSING_ACCESSORIES = [("cable", "power", "电源线", "Power cable"), ("cable", "data", "网线", "Data cable"),
+                       ("power_dist", None, "配电箱 / 空开", "Distribution board / MCB"),
+                       ("media", "pc", "播控电脑", "Media PC"), ("mount", "steel", "钢结构", "Steel frame")]
 EFFECT = {"block": ("算不了", "cannot calculate"), "estimate": ("按面积估算（示例值）", "estimated from area (sample)"),
           "check": ("F15 亮度检查写待确定", "F15 brightness check is to be confirmed")}
 
@@ -50,5 +53,12 @@ def gaps(line: str, products: list[dict]) -> list[dict]:
             items.append({"field": "datasheet", "effect": "info", "text": tr("没有规格书", "No datasheet")})
         if items:
             out.append({"id": p["id"], "model": p.get("model") or p["id"], "category": p.get("category"), "items": items})
+    # CR-18：常用辅材还没入库 → BOQ 照旧，只是不写型号（不阻断）
+    live = [p for p in products if p.get("status") != "retired"]
+    for cat, kind, zh, en in MISSING_ACCESSORIES:
+        if not any(p.get("category") == cat and (kind is None or p.get("kind") == kind) for p in live):
+            out.append({"id": f"+{cat}:{kind or ''}", "model": tr(zh, en), "category": cat, "missing": True,
+                        "items": [{"field": "", "effect": "info",
+                                   "text": tr("还没有入库 → BOQ 不写型号（数量照算）", "Not in the library yet → the BOQ names no model (quantities unchanged)")}]})
     order = {"block": 0, "check": 1, "estimate": 2, "info": 3}
     return sorted(out, key=lambda g: min(order[i["effect"]] for i in g["items"]))

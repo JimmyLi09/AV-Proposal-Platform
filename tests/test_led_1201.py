@@ -40,7 +40,7 @@ def test_library_gaps_board():
         {"id": "OLD", "category": "cabinet", "status": "retired"},
     ]
     out = gaps("LED", products)
-    assert [g["id"] for g in out] == ["P1.875", "IC-25"]
+    assert [g["id"] for g in out if not g.get("missing")] == ["P1.875", "IC-25"]  # 另外 CR-18 列出还没入库的辅材
     texts = " ".join(i["text"] for i in out[0]["items"])
     assert "缺箱体尺寸 → 算不了" in texts and "缺每箱最大电流 / 功率" in texts and "422500 不像亮度" in texts
     assert any("示例产品还在用（首选" in i["text"] for i in out[1]["items"])

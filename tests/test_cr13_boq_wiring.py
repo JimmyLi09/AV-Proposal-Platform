@@ -77,8 +77,9 @@ def test_upgrade_replaces_only_the_unchanged_wording(tmp_path):
     migrate(engine)
     with engine.connect() as conn:
         rows = conn.execute(sa.text("select version, content, reason from template_versions order by id")).all()
-    assert [r.version for r in rows] == ["v1.2", "v1.3"] and "CR-13" in rows[1].reason
-    assert cabling(json.loads(rows[1].content)["boq"])["specs"] == cabling(load_template("LED")["boq"])["specs"]
+    assert [r.version for r in rows][:2] == ["v1.2", "v1.3"] and "CR-13" in rows[1].reason  # v1.4 是 CR-18 加辅材型号
+    from app.templates import accessories  # 种子模板后来（CR-18）又加了辅材型号的位置
+    assert cabling(accessories.apply(json.loads(rows[1].content))["boq"])["specs"] == cabling(load_template("LED")["boq"])["specs"]
     assert json.loads(rows[0].content) == old  # 旧版本不改
 
     # 用户改过写法的模板：不动
