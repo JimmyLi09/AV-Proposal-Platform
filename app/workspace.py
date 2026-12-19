@@ -237,7 +237,7 @@ def view(db: Session, prop: Proposal, rev=None) -> dict:
         "input_defs": [d | {"label": text(d["label"]), "unit": unit(d.get("unit"))} for d in used["rules"].content["inputs"]],
         "product_fed": LINES[prop.business_line]["product_fed"],
         "result": result,
-        "boq": client_boq(db, prop, used, result, rev.boq_edits),
+        "boq": _usage_boq(client_boq(db, prop, used, result, rev.boq_edits), rev.inputs or {}),
         "drawing": drawing_of(used, result, rev.drawing_edits),
         "projection": projection_of(prop, used, result, rev),
         # 资料齐全度（第 8 步 · 投影）：拿到了哪些图，A / B / C 级；不是 A 级时风险与假设自动加一条
@@ -295,9 +295,31 @@ class InputsIn(BaseModel):
     cabinet_id: str | None = None
 
 
+# CR-17：01 的两问（从 3000 搬来）。存在 Rev 的输入里，跟着 Rev 锁定；不用确认（是立项时问清楚的用途）。
+USAGE = {"usage_play": ("meeting", "ads", "both", "live", "unsure"), "usage_pc": ("client", "us")}
+
+
 def allowed_inputs(db: Session, prop: Proposal) -> set[str]:
     rules = used_versions(db, prop, prop.revisions[-1])["rules"]
-    return ({i["name"] for i in rules.content["inputs"]} - set(LINES[prop.business_line]["product_fed"])) | multiface.MULTI_KEYS
+    return (({i["name"] for i in rules.content["inputs"]} - set(LINES[prop.business_line]["product_fed"]))
+            | multiface.MULTI_KEYS | set(USAGE))
+
+
+def _usage_boq(boq: dict | None, inputs: dict) -> dict | None:
+    """CR-17：播控电脑那一行跟着 01 的回答走——我们报：去掉「Client may provide」；客户自备：不进 BOQ；没回答：照模板。"""
+    pc = inputs.get("usage_pc")
+    if not boq or pc not in USAGE["usage_pc"]:
+        return boq
+    rows = []
+    for r in boq["rows"]:
+        if r["key"].split(":")[-1] == "server_pc" and not r.get("manual"):
+            if pc == "client":
+                continue
+            r = r | {"note": ""}
+        rows.append(r)
+    for n, r in enumerate(rows, 1):
+        r["no"] = n
+    return boq | {"rows": rows}
 
 
 def confirmed_by(user: User) -> dict:
