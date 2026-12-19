@@ -650,6 +650,13 @@ def suggest(values: dict, inputs: dict, library: dict) -> list[dict]:
     return out
 
 
+def source_label(inputs: dict) -> str:
+    """CR-17：信号源框写清楚接的是什么（01 的「主要播放什么」）。"""
+    return {"meeting": tr("电脑（HDMI）", "PC (HDMI)"), "ads": tr("播放盒 / 媒体播放器", "Media player"),
+            "both": tr("电脑 + 播放盒", "PC + media player"), "live": tr("摄像机信号", "Camera feed")
+            }.get(inputs.get("usage_play"), tr("播放器或电脑", "Player or PC"))
+
+
 def diagram(values: dict, boq_lines: list[dict], inputs: dict, cabinet: dict | None, library: dict,
             suggestions: list[dict] | None = None, manual: set = frozenset()) -> dict | None:
     """Level 1 / Level 2 示意图由 BOQ 生成：每台设备、每条线缆都对应 BOQ 行。
@@ -657,7 +664,7 @@ def diagram(values: dict, boq_lines: list[dict], inputs: dict, cabinet: dict | N
     if not cabinet or values.get("cabinets") is None:
         return None
     products = {p["id"]: p for p in library["products"]}
-    nodes = {"source": {"title": tr("信号源", "Content source"), "model": tr("播放器或电脑", "Player or PC"),
+    nodes = {"source": {"title": tr("信号源", "Content source"), "model": source_label(inputs),
                         "qty": inputs.get("signal_sources") or 1,
                         "detail": "", "boq": [], "supply": "owner"}}
     # 处理器 / 控制器选不出来（F13 / F11）时保留位置并标出，不能悄悄从图上消失；有建议型号就写在框里

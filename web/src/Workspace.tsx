@@ -161,6 +161,7 @@ function Recommendation({ view, onCabinet, onLibrary, onView }: {
           </div>
         )}
         <p className="muted">{t("ws.fromLibrary", { version: view.library_version })}</p>
+        <UsageLine view={view} />
         <SampleSummary rules={(TILES[view.proposal.business_line] ?? []).map((rid) => byId[rid]).filter((r) => r && r.status === "sample")} />
         <div className="tiles">
           {(TILES[view.proposal.business_line] ?? []).filter((rid) => byId[rid]).map((rid) => (
@@ -368,5 +369,18 @@ function SampleSummary({ rules }: { rules: RuleResult[] }) {
       </ul>
       <a className="small" href="#/rules">{t("params.fixInRules")}</a>
     </details>
+  );
+}
+
+// CR-17：01 的用途带到 05：信号源接什么、播控电脑谁出
+function UsageLine({ view }: { view: WorkspaceView }) {
+  const v = view.rev.inputs as Record<string, string | undefined>;
+  const link = <a href={`#/proposals/${view.proposal.id}/01`}>{t(v.usage_play || v.usage_pc ? "usage.change" : "usage.answer")}</a>;
+  if (!v.usage_play && !v.usage_pc) return <p className="small muted">{t("usage.notYet")} {link}</p>;
+  return (
+    <p className="small">
+      {t("usage.in05", { play: v.usage_play ? t(`usage.usage_play.${v.usage_play}`) : "—",
+        pc: v.usage_pc ? t(`usage.usage_pc.${v.usage_pc}`) : t("usage.pcUnknown") })} {link}
+    </p>
   );
 }

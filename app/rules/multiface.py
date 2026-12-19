@@ -401,7 +401,7 @@ def _led_diagram(faces: list[dict], cab: dict, library: dict, pv: dict, inputs: 
     spare = tr("备用", "spare")
     sources = inputs.get("signal_sources") or 1
     sending = bool(pv.get("processor_sending"))
-    nodes = {"source": {"title": tr("信号源", "Content source"), "model": tr("播放器或电脑", "Player or PC"), "qty": sources,
+    nodes = {"source": {"title": tr("信号源", "Content source"), "model": L.source_label(inputs), "qty": sources,
                         "detail": "", "boq": [], "supply": "owner"}}
     if pv.get("processor_id") in products:
         nodes["processor"] = {

@@ -298,6 +298,7 @@
   "flow": {
     "back": "‹ Back to AV Workbench",
     "current": "Current",
+    "currentProject": "Current project",
     "fixIt": "Fix in 02–04 ›",
     "from04": "From drawings · confirmed in 04",
     "keep": "Keep current",
@@ -977,6 +978,28 @@
     "project": "Project",
     "show": "Show text",
     "title": "Files nothing was recognised in"
+  },
+  "usage": {
+    "answer": "Answer in 01",
+    "change": "Change in 01",
+    "effect": "05 uses this for the signal source (PC / media player / camera). If we supply the media PC, the BOQ has a media PC row; if the client provides it, it is left out. You can carry on without answering.",
+    "in05": "Use (01): {play} · PC: {pc}",
+    "notYet": "Use not answered in 01: the signal source is written as player or PC, and the media PC follows the template (client may provide).",
+    "pcUnknown": "to be confirmed",
+    "title": "Use",
+    "usage_pc": {
+      "client": "Client provides",
+      "q": "Who supplies the PC?",
+      "us": "We supply a media PC"
+    },
+    "usage_play": {
+      "ads": "Adverts / brand loop (no PC)",
+      "both": "Both",
+      "live": "Live / camera feed",
+      "meeting": "Meetings / presentations (laptop or PC)",
+      "q": "What will mainly be shown?",
+      "unsure": "Not sure yet"
+    }
   },
   "versions": {
     "by": "By",

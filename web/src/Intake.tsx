@@ -119,6 +119,7 @@ export default function IntakePage({ view, apply, onSaving }: {
           </p>
         )}
       </section>
+      <Usage view={view} apply={apply} />
       <section className="card">
         <h2>{t("intake.others")}</h2>
         <ul className="plain">
@@ -139,3 +140,31 @@ export default function IntakePage({ view, apply, onSaving }: {
   );
 }
 
+
+// CR-17：用途两问（从 3000 搬来）。05 据此写信号源，BOQ 的播控电脑行、示意图的信号源框跟着变；不答也能往下走。
+const PLAY = ["meeting", "ads", "both", "live", "unsure"];
+const PC = ["client", "us"];
+
+function Usage({ view, apply }: { view: WorkspaceView; apply: (p: Promise<WorkspaceView>) => Promise<boolean> }) {
+  const v = view.rev.inputs as Record<string, string | undefined>;
+  const set = (k: string, x: string) =>
+    apply(send<WorkspaceView>("PUT", `/proposals/${view.proposal.id}/usage`, { usage_play: v.usage_play ?? null, usage_pc: v.usage_pc ?? null, [k]: x }));
+  const group = (k: string, opts: string[]) => (
+    <fieldset className="choice-grid" disabled={view.readonly}>
+      <legend>{t(`usage.${k}.q`)}</legend>
+      {opts.map((o) => (
+        <label key={o} className={v[k] === o ? "picked" : ""}>
+          <input type="radio" name={k} checked={v[k] === o} onChange={() => set(k, o)} /> {t(`usage.${k}.${o}`)}
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <section className="card">
+      <h2>{t("usage.title")}</h2>
+      {group("usage_play", PLAY)}
+      {group("usage_pc", PC)}
+      <p className="muted small">{t("usage.effect")}</p>
+    </section>
+  );
+}

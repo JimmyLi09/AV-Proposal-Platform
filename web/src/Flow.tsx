@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, send, STEPS, StepKey, WorkspaceView } from "./api";
+import { api, send, STEPS, StepKey, WorkbenchRow, WorkspaceView } from "./api";
 import AnnotateTab from "./Annotate";
 import BoqTab from "./Boq";
 import DiagramTab from "./Diagram";
@@ -122,7 +122,10 @@ export default function Flow({ id, step }: { id: number; step: string | null }) 
   return (
     <>
       <div className="flow-top">
-        <a href="#/">{t("flow.back")}</a>
+        <div className="page-head">
+          <a href="#/">{t("flow.back")}</a>
+          <ProjectPicker id={id} step={current} />
+        </div>
         <h1>
           {project.name} <span className="sub">{project.project_no ?? t("wb.leadTag")} · {flow.line_label} · {proposal.name}</span>
         </h1>
@@ -210,5 +213,29 @@ function Sheets({ view, apply, reload }: { view: WorkspaceView; apply: (p: Promi
       <AnnotateTab view={view} onSaved={reload} />
       {view.boq && <BoqTab view={view} boq={view.boq} onApply={apply} />}
     </>
+  );
+}
+
+// CR-17：每一步顶部都能切换项目，切过去停在同一步（没到那一步的，进它当前所在的步骤）
+function ProjectPicker({ id, step }: { id: number; step: string }) {
+  const [rows, setRows] = useState<WorkbenchRow[]>([]);
+  useEffect(() => {
+    api<{ rows: WorkbenchRow[] }>("/workbench").then((w) => setRows(w.rows));
+  }, []);
+  if (rows.length < 2) return null;
+  return (
+    <label className="row tight project-picker">
+      <span className="muted small">{t("flow.currentProject")}</span>
+      <select value={id} onChange={(e) => {
+        const r = rows.find((x) => x.id === Number(e.target.value));
+        location.hash = `#/proposals/${e.target.value}${r && r.stage >= STEPS.indexOf(step as StepKey) ? `/${step}` : ""}`;
+      }}>
+        {rows.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.project_no ?? t("wb.leadTag")} · {r.name} · {r.line_label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

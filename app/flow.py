@@ -9,7 +9,7 @@
 import copy
 
 from fastapi import APIRouter, Depends, HTTPException
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -323,6 +323,27 @@ def pull(proposal_id: int, user: User = Depends(require_user), db: Session = Dep
         raise HTTPException(409, why)
     rev = ws.editable(db, prop, user)
     rev.pulled = copy.deepcopy({"inputs": rev.inputs, "input_meta": rev.input_meta})
+    ws.refresh_status(db, prop)
+    db.commit()
+    return ws.view(db, prop)
+
+
+class UsageIn(BaseModel):
+    usage_play: Literal["meeting", "ads", "both", "live", "unsure"] | None = None
+    usage_pc: Literal["client", "us"] | None = None
+
+
+@router.put("/proposals/{proposal_id}/usage")
+def usage(proposal_id: int, body: UsageIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """CR-17：01「主要播放什么、电脑谁提供」。05 据此写信号源，BOQ 的播控电脑行、示意图的信号源框跟着变。
+    存在 Rev 的输入里（05 已带入的也一起改），不用确认。"""
+    prop = ws.get_proposal(db, proposal_id)
+    rev = ws.editable(db, prop, user)
+    values = body.model_dump()
+    rev.inputs = {k: v for k, v in {**(rev.inputs or {}), **values}.items() if v is not None}
+    if rev.pulled:
+        rev.pulled = {**rev.pulled, "inputs": {k: v for k, v in {**(rev.pulled["inputs"] or {}), **values}.items()
+                                                if v is not None}}
     ws.refresh_status(db, prop)
     db.commit()
     return ws.view(db, prop)
