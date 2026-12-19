@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..api import get_db, require_user
 from ..i18n import tr
-from ..models import ProductLibraryVersion, RuleSetVersion, User
+from ..models import KbProject, ProductLibraryVersion, RuleSetVersion, User
 from ..versions import check_base, history, latest, next_label, version_out
 from .engine import LINES, calculate, display_text, load_seed, validate
 from .expr import ExprError
@@ -98,3 +98,30 @@ def run_rules(line: str, body: RunIn, db: Session = Depends(get_db)):
         content = base.content
     library = latest(db, ProductLibraryVersion, line)
     return calculate(content, library.content, body.inputs) | {"library_version": library.version}
+
+
+class StandardIn(BaseModel):
+    content: dict | None = None  # 没保存的修改；不填 = 只看当前版本
+
+
+@router.post("/{line}/standard-check")
+def standard_check(line: str, body: StandardIn, db: Session = Depends(get_db)):
+    """CR-20：标准答案回归——资料库里标成标准答案的以往项目，用当前版本和这次的修改各算一遍，逐条和实际数量比。
+    修改后认对的变少就是变差，保存前要看清楚（不阻断：系数本来就可能要调）。"""
+    from ..knowledge.learn import compare
+    base = latest(db, RuleSetVersion, line)
+    draft = checked(body.content, base) if body.content is not None else base.content
+    library = latest(db, ProductLibraryVersion, line).content
+    out = []
+    for p in db.scalars(select(KbProject).where(KbProject.missing.is_(False)).order_by(KbProject.key)):
+        if not p.record or p.record["line"] != line or not (p.standard_manual or p.standard_list):
+            continue
+        now, new = compare(p.record, base.content, library), compare(p.record, draft, library)
+        if now["skipped"]:
+            continue
+        rows = [{"name": a["name"], "rule_id": a["rule_id"], "actual": a["actual"], "now": a["rule"], "new": b["rule"],
+                 "match_now": a["match"], "match_new": b["match"]} for a, b in zip(now["rows"], new["rows"])]
+        out.append({"key": p.key, "project_no": p.project_no, "rows": rows,
+                    "now": sum(r["match_now"] for r in rows), "new": sum(r["match_new"] for r in rows), "total": len(rows)})
+    worse = [x["key"] for x in out if x["new"] < x["now"]]
+    return {"version": base.version, "projects": out, "worse": worse}

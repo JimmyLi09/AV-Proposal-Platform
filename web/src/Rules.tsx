@@ -181,6 +181,8 @@ export default function Rules({ line }: { line: string }) {
         </div>
       </section>
 
+      <StandardCheck line={line} draft={dirty ? draft : null} />
+
       <div className={`savebar ${dirty ? "on" : ""}`}>
         <b>{dirty ? t("versions.unsaved") : t("rules.nothingToSave")}</b>
         {dirty && (
@@ -197,6 +199,59 @@ export default function Rules({ line }: { line: string }) {
         {error && <span className="error">{error}</span>}
       </div>
     </>
+  );
+}
+
+type StdRow = { name: string; rule_id: string | null; actual: number; now: number | null; new: number | null; match_now: boolean; match_new: boolean };
+type StdCheck = { version: string; worse: string[]; projects: { key: string; project_no: string | null; now: number; new: number; total: number; rows: StdRow[] }[] };
+
+// CR-20：标准答案回归——标成标准答案的以往项目，用当前版本和这次修改各算一遍，和实际数量比。
+function StandardCheck({ line, draft }: { line: string; draft: RuleContent | null }) {
+  const [res, setRes] = useState<StdCheck | null>(null);
+  useEffect(() => setRes(null), [draft]);
+  async function run() {
+    setRes(await send<StdCheck>("POST", `/rules/${line}/standard-check`, { content: draft }));
+  }
+  return (
+    <section className="card" id="standard-check">
+      <div className="row">
+        <h2 className="grow">{t("rules.std.title")}</h2>
+        <button className="btn-outline" onClick={run}>{draft ? t("rules.std.runDraft") : t("rules.std.run")}</button>
+      </div>
+      <p className="muted small">{t("rules.std.intro")}</p>
+      {res && res.projects.length === 0 && <p className="muted">{t("rules.std.none")}</p>}
+      {res && res.worse.length > 0 && <p className="error">{t("rules.std.worse", { names: res.worse.join(", ") })}</p>}
+      {res && res.projects.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("rules.std.project")}</th>
+                <th>{t("rules.std.now", { version: res.version })}</th>
+                {draft && <th>{t("rules.std.new")}</th>}
+                <th>{t("rules.std.diff")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {res.projects.map((p) => (
+                <tr key={p.key} className={p.new < p.now ? "err-focus" : ""}>
+                  <td>{p.key}{p.project_no && <div className="muted small">{p.project_no}</div>}</td>
+                  <td>{p.now} / {p.total}</td>
+                  {draft && <td>{p.new} / {p.total}</td>}
+                  <td className="small">
+                    {p.rows.filter((r) => !r.match_new || !r.match_now).map((r) => (
+                      <div key={r.name} className={r.match_new ? "" : "error"}>
+                        {r.rule_id ?? r.name}: {t("rules.std.actual")} {r.actual} · {r.now ?? "—"}{draft && ` → ${r.new ?? "—"}`}
+                      </div>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

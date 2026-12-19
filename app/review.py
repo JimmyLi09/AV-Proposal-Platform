@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import deck, proposal_doc
+from .knowledge import cases
 from . import workspace as ws
 from .api import current_user, get_db, iso, require_user
 from .i18n import current, tr, use
@@ -168,6 +169,7 @@ def approve(proposal_id: int, body: NoteIn, user: User = Depends(require_user), 
     rev = _in_review(prop)
     rev.status, rev.reviewer_id, rev.reviewed_at = "approved", user.id, utcnow()
     _log(rev, "approve", user, body.note.strip())
+    cases.add_approved(db, prop, {"values": (rev.locked or {}).get("values") or {}}, rev)  # CR-20：批准的方案进历史案例
     prop.updated_at, prop.editor = utcnow(), user
     db.commit()
     return ws.view(db, prop, rev)
