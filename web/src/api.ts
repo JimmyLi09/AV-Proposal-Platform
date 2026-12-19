@@ -349,6 +349,8 @@ export type InputMeta = {
   extracted_id?: number;
   confirmed_by: string | null;
   confirmed_at?: string;
+  step?: string; // CR-15：在 05 改的
+  was?: unknown; // CR-15：改之前的值
 };
 export type Candidate = {
   id: number;

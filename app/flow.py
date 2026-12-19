@@ -9,6 +9,8 @@
 import copy
 
 from fastapi import APIRouter, Depends, HTTPException
+from typing import Any
+
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,7 +18,7 @@ from sqlalchemy.orm import Session
 from . import workspace as ws
 from .api import get_db, iso, require_user
 from . import lines
-from .i18n import tr
+from .i18n import text, tr, use
 from .models import Project, Proposal, Revision, User, utcnow
 from .rules import multiface
 from .rules.engine import LINES, calculate
@@ -324,6 +326,56 @@ def pull(proposal_id: int, user: User = Depends(require_user), db: Session = Dep
     ws.refresh_status(db, prop)
     db.commit()
     return ws.view(db, prop)
+
+
+class ConfigIn(BaseModel):
+    inputs: dict[str, Any] = Field(default_factory=dict)  # 只放改了的字段；null = 清空
+
+
+@router.put("/proposals/{proposal_id}/config")
+def config_inputs(proposal_id: int, body: ConfigIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """CR-15：05 一页式——参数在 05 直接改，即时重算，不用回 02–04。
+    改的值同时写进 04 的输入和 05 带入的输入（两边保持一致，不会再提示「重新带入」）；记为手填（录入人已确认），
+    并在历史里留一条「05 改了 屏宽 13440 → 13500」，审核页能看到。"""
+    prop = ws.get_proposal(db, proposal_id)
+    if unknown := set(body.inputs) - ws.allowed_inputs(db, prop):
+        raise HTTPException(422, tr("不认识的输入：", "Unknown inputs: ") + ", ".join(sorted(unknown)))
+    rev = ws.editable(db, prop, user)
+    pulled = copy.deepcopy(rev.pulled) if rev.pulled else {"inputs": copy.deepcopy(rev.inputs or {}),
+                                                           "input_meta": copy.deepcopy(rev.input_meta or {})}
+    inputs, meta = dict(pulled["inputs"] or {}), dict(pulled["input_meta"] or {})
+    now, changes = dict(rev.inputs or {}), dict(rev.input_meta or {})
+    lines = []
+    for k, v in body.inputs.items():
+        old = inputs.get(k)
+        if v == old:
+            continue
+        if v in (None, "", []):
+            for d in (inputs, meta, now, changes):
+                d.pop(k, None)
+        else:
+            m = {"source": "manual", "confidence": "high", "step": "05", "was": old} | ws.confirmed_by(user)
+            inputs[k], meta[k], now[k], changes[k] = v, m, v, m
+        lines.append((k, old, v))
+    if not lines:
+        return ws.view(db, prop)
+    rev.pulled = {"inputs": inputs, "input_meta": meta}
+    rev.inputs, rev.input_meta = now, changes
+    labels = {d["name"]: d["label"] for d in ws.used_versions(db, prop, rev)["rules"].content["inputs"]}
+
+    def say(lang: str) -> str:
+        with use(lang):
+            return "; ".join(f"{text(labels.get(k, k))} {_show(a)} → {_show(b)}" for k, a, b in lines)
+    ws._log(rev, "edited_05", user, {"zh": f"05 改了：{say('zh')}", "en": f"Changed in 05: {say('en')}"})
+    ws.refresh_status(db, prop)
+    db.commit()
+    return ws.view(db, prop)
+
+
+def _show(v) -> str:
+    if v in (None, "", []):
+        return "—"
+    return " – ".join(map(str, v)) if isinstance(v, list) else str(v)
 
 
 @router.post("/proposals/{proposal_id}/keep")
