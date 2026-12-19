@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { api } from "./api";
+import { api, send } from "./api";
 import { t } from "./i18n";
 import { lineCodes, lineLabel } from "./labels";
 
@@ -15,6 +15,12 @@ export default function Unread() {
   const [line, setLine] = useState(lineCodes()[0]);
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [added, setAdded] = useState<number[]>([]);
+  // CR-19：一键加进读图样本库（复制一份），答案到样本库里补
+  async function toSample(id: number) {
+    await send("POST", `/samples/from-file/${id}?line=${line === "all" ? lineCodes()[0] : line}`, {});
+    setAdded([...added, id]);
+  }
 
   useEffect(() => {
     api<Data>(`/unread?line=${line}`).then(setData).catch(() => setData(null));
@@ -64,6 +70,8 @@ export default function Unread() {
                       {f.hints.length ? f.hints.map((h) => <span key={h} className="tag">{h}</span>) : <span className="muted">{t(f.text.trim() ? "unread.noNumbers" : "unread.noText")}</span>}
                     </td>
                     <td>
+                      {added.includes(f.id) ? <span className="muted small">{t("unread.added")}</span>
+                        : <button className="btn-link small" onClick={() => toSample(f.id)}>{t("unread.toSample")}</button>}
                       {f.text.trim() && (
                         <button className="btn-link small" onClick={() => setOpen(open === f.id ? null : f.id)}>
                           {open === f.id ? t("unread.hide") : t("unread.show")}

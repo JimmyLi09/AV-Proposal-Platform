@@ -352,3 +352,38 @@ class CaseRecord(Base):
     imported_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     importer: Mapped[User | None] = relationship()
+
+
+class ReadSample(Base):
+    """读图样本（CR-19）：一张图 + 正确答案。文件是平台另存的副本（资料目录 samples/），原件不动。"""
+    __tablename__ = "read_samples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_line: Mapped[str] = mapped_column(String(10), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    file_type: Mapped[str] = mapped_column(String(10))
+    kind: Mapped[str] = mapped_column(String(20))
+    stored_path: Mapped[str] = mapped_column(String(500))
+    answer: Mapped[dict] = mapped_column(JSON, default=dict)  # {width_mm, height_mm, pixel_pitch_mm}
+    source_file_id: Mapped[int | None] = mapped_column(ForeignKey("source_files.id"))
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    creator: Mapped[User | None] = relationship()
+
+
+class SampleRun(Base):
+    """读图样本重跑一轮的结果（CR-19）。results = {样本 id: {读法: {values}}}；summary = 每种读法每个字段认对几张。"""
+    __tablename__ = "sample_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_line: Mapped[str] = mapped_column(String(10), index=True)
+    trigger: Mapped[str] = mapped_column(String(20))  # manual / release / vision / wordings
+    version: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(100))
+    results: Mapped[dict] = mapped_column(JSON)
+    summary: Mapped[dict] = mapped_column(JSON)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    creator: Mapped[User | None] = relationship()

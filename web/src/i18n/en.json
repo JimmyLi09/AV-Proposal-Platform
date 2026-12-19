@@ -986,7 +986,9 @@
     "none": "No unrecognised files.",
     "project": "Project",
     "show": "Show text",
-    "title": "Files nothing was recognised in"
+    "title": "Files nothing was recognised in",
+    "toSample": "Add to samples",
+    "added": "Added to samples"
   },
   "usage": {
     "answer": "Answer in 01",
@@ -1181,5 +1183,49 @@
       "rec": "Recommendation"
     },
     "verdict": "Verdict"
+  },
+  "samples": {
+    "title": "Reading samples",
+    "intro": "Images with known correct answers (CAD screenshots, site photos, renders, sketches, scanned PDFs, chat screenshots). Every upgrade (new release, new vision model, new wordings version) re-runs them, so you can see how many each reading method gets right and whether anything got worse. Samples only check reading; they never go into a proposal.",
+    "run": "Re-run now",
+    "running": "Running…",
+    "kind": "Type",
+    "add": "+ Upload sample",
+    "none": "No samples yet. Upload one, or add one from Unread files.",
+    "file": "File",
+    "save": "Save answer",
+    "remove": "Delete",
+    "removeAsk": "Delete sample \"{name}\"? (Only the library copy; the original is kept)",
+    "fromUnread": "From unread files",
+    "skipped": "Not run",
+    "last": "Last run: {at} · {trigger} · version {version} · model {model}",
+    "noModel": "off",
+    "worse": "Worse than last time: ",
+    "worseLine": "{mode} {field} {before} → {now} ({files})",
+    "f": {
+      "width_mm": "Width mm",
+      "height_mm": "Height mm",
+      "pixel_pitch_mm": "Pitch mm"
+    },
+    "modes": {
+      "ocr": "OCR only",
+      "vision": "Vision model only",
+      "both": "Combined"
+    },
+    "triggers": {
+      "manual": "manual",
+      "release": "new release",
+      "vision": "vision model changed",
+      "wordings": "new wordings version"
+    },
+    "kinds": {
+      "cad_screenshot": "CAD screenshot",
+      "site_photo": "Site photo",
+      "render": "Render",
+      "sketch": "Sketch",
+      "scan_pdf": "Scanned PDF",
+      "chat_screenshot": "Chat screenshot",
+      "other": "Other"
+    }
   }
 }

@@ -6,6 +6,7 @@ import { conf } from "./Confirm";
 import { shapeLabel } from "./Faces";
 import { t } from "./i18n";
 import Unread from "./Unread";
+import Samples from "./Samples";
 import Wordings from "./Wordings";
 import { fmtDate, lineInfo, lineLabel } from "./labels";
 
@@ -243,6 +244,7 @@ export default function Knowledge() {
 
       <CaseLibrary />
       <Unread />
+      <Samples />
       <Wordings />
 
       <section className="card">
