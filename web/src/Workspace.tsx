@@ -4,6 +4,8 @@ import { Assumed, CheckChip, Outcome, ResultsTable, StatusChip } from "./Calc";
 import { show as showValue } from "./Confirm";
 import MultiView, { MultiCalc } from "./Multi";
 import ProjectionDrawings from "./Projection";
+import Params from "./Params";
+import { isMulti } from "./Faces";
 import { LoadBudget, WiringDiagram } from "./Wiring";
 import { t } from "./i18n";
 import { fmtDate, inputLabel } from "./labels";
@@ -25,17 +27,17 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
   const result = view.result;
   const id = view.proposal.id;
   const { pull } = view.flow;
-  // 05 正在用的输入：04 改过还没带进来的，用带进来时的值
-  const used = { ...view.rev.inputs, ...Object.fromEntries(pull.changed.map((c) => [c.name, c.from])) };
   const post = (path: string, body: unknown = {}) => apply(send<WorkspaceView>("POST", `/proposals/${id}/${path}`, body));
+  const faces = isMulti(view, view.rev.inputs) ? (view.proposal.line.family === "screen" ? view.proposal.line.dims : [view.proposal.line.dims[0]]) : [];
+  const banner = (view.flow.warnings ?? []).length > 0 || view.completeness || (Object.keys(view.flow.upgrades).length > 0 && !view.readonly)
+    || (pull.changed.length > 0 && !view.readonly);
   return (
-    <>
-      <section className="card from-04">
-        <span className="tag ck-PASS">{t("flow.from04")}</span>{" "}
+    <div className="five">
+      {!view.readonly && <Params view={view} apply={apply} hidden={faces} />}
+      <div className="five-main">
+      {banner && <section className="card from-04">
         {view.completeness && <span className={`tag ${view.completeness.grade === "A" ? "ck-PASS" : "st-sample"}`}>
           {t("completeness.grade", { grade: view.completeness.grade })}</span>}{" "}
-        <span className="muted">{view.input_defs.filter((d) => ["pixel_pitch_mm", "width_mm", "height_mm", "wall_width_mm", "wall_height_mm", "viewing_distance_m", "nearest_viewing_m"]
-          .includes(d.name) && used[d.name] !== undefined).map((d) => `${d.label} ${showValue(used[d.name])}`).join(" · ")}</span>
         {(view.flow.warnings ?? []).map((w) => {
           const [face, name] = w.field.includes(".") ? w.field.split(".") : ["", w.field];
           return (
@@ -66,7 +68,7 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
             ) : <span className="small"> {t("flow.pullLater")}</span>}
           </div>
         )}
-      </section>
+      </section>}
       {!result ? <section className="card"><p className="muted">{t("flow.noResult")}</p></section>
         : result.multi ? <MultiView view={view} onUse={onUse} />
         : (
@@ -85,7 +87,8 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
           {result.multi ? <MultiCalc view={view} /> : <ResultsTable base={result} label={view.rules_version} />}
         </details>
       )}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -156,8 +159,9 @@ function Recommendation({ view, onCabinet, onLibrary, onView }: {
           </div>
         )}
         <p className="muted">{t("ws.fromLibrary", { version: view.library_version })}</p>
+        <SampleSummary rules={(TILES[view.proposal.business_line] ?? []).map((rid) => byId[rid]).filter((r) => r && r.status === "sample")} />
         <div className="tiles">
-          {TILES[view.proposal.business_line].filter((rid) => byId[rid]).map((rid) => (
+          {(TILES[view.proposal.business_line] ?? []).filter((rid) => byId[rid]).map((rid) => (
             <Tile key={rid} view={view} r={byId[rid]} names={view.overridable[rid] ?? []} onView={onView} />
           ))}
         </div>
@@ -242,7 +246,7 @@ function Tile({ view, r, names, onView }: { view: WorkspaceView; r: RuleResult; 
       ))}
       <div className="mono small muted">{r.trace}</div>
       <div className="small">
-        {r.id} · {view.rules_version} <StatusChip status={r.status} />
+        {r.id} · {view.rules_version} {r.status !== "sample" && <StatusChip status={r.status} />}
       </div>
       {draft ? (
         <div className="tile-edit">
@@ -339,5 +343,28 @@ function Suggestions({ items, onAdded }: { items: Suggestion[]; onAdded: () => v
       </div>
       {error && <p className="error">{error}</p>}
     </section>
+  );
+}
+
+// CR-15：每张卡片都标「示例值 · 待填」看起来像出错；收成一条，点开看是哪几个。方案照常出，提交审批前要补。
+function SampleSummary({ rules }: { rules: RuleResult[] }) {
+  if (rules.length === 0) return null;
+  return (
+    <details className="sample-sum">
+      <summary>
+        <b>{t("params.sampleSum", { n: rules.length })}</b> {t("params.sampleWhy")}
+      </summary>
+      <ul className="plain small">
+        {rules.map((r) => (
+          <li key={r.id}>
+            <a href={`#rule-${r.id}`}>{r.id} · {r.title}</a>
+            {r.params.filter((p) => p.status === "sample").length > 0 && (
+              <span className="muted"> · {r.params.filter((p) => p.status === "sample").map((p) => p.label).join(", ")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <a className="small" href="#/rules">{t("params.fixInRules")}</a>
+    </details>
   );
 }

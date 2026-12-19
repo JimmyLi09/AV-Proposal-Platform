@@ -567,6 +567,16 @@
     "wall": "Wall",
     "yes": "Yes"
   },
+  "params": {
+    "company": "Company parameters (breaker, voltage, cable size) are edited in the rules engine.",
+    "edited": "Changed in 05 (was {was})",
+    "fixInRules": "Fill them in the rules engine →",
+    "from04": "Confirmed in 04",
+    "intro": "Change them here and the results on the right update at once; no need to go back to 02–04. Changes also update 02–04, count as entered by hand, and show in the review history.",
+    "sampleSum": "{n} results use sample values",
+    "sampleWhy": "(company parameters or product specs not yet filled with real data). The proposal is still produced; fill them before submitting for approval.",
+    "title": "Parameters"
+  },
   "pj": {
     "download": "Download SVG",
     "intro": "The elevation blend zones, plan positions and section shadow check are drawn from the P2–P10 results and the confirmed inputs; nothing is recalculated on the drawings. The proposal PDF, Word, JPG Boards and deck use the same drawings.",
@@ -722,6 +732,7 @@
     "actions": {
       "approve": "Approved",
       "created": "Created",
+      "edited_05": "Edited in 05",
       "replaced": "Replaced by a newer submission",
       "saved": "Saved as official version",
       "send_back": "Sent back",
