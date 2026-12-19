@@ -18,6 +18,7 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
 from .api import get_db, iso, require_user, user_out
+from . import vision
 from .i18n import tr
 from .models import Revision, User, utcnow
 
@@ -85,6 +86,7 @@ def settings(request: Request, db: Session = Depends(get_db)):
                    "version": state.version,
                    "import_dir": str(state.import_dir) if state.import_dir else None},
         "backups": list_backups(state.backup_dir),
+        "vision": vision.get_settings(db),
         "backup": state.backup_progress,
     }
 
@@ -124,3 +126,28 @@ def start_backup(request: Request, user: User = Depends(require_user)):
 
     threading.Thread(target=work, daemon=True, name="backup").start()
     return {"backup": progress}
+
+
+class VisionIn(BaseModel):
+    enabled: bool | None = None
+    model: str | None = Field(None, max_length=100)
+    url: str | None = Field(None, max_length=200)
+    timeout_s: int | None = None
+    keep_alive_min: int | None = None
+
+
+@router.put("/settings/vision")
+def set_vision(body: VisionIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """CR-14：视觉模型设置。地址只许本机 / 公司内网（图片不出内网）。"""
+    try:
+        s = vision.check(body.model_dump(), vision.get_settings(db))
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    vision.save_settings(db, s, user.id)
+    return s
+
+
+@router.get("/settings/vision/status")
+def vision_status(user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """检测：服务在不在、模型装了没有、多大。"""
+    return vision.status(vision.get_settings(db))

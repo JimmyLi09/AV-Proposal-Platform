@@ -72,6 +72,7 @@ PATTERNS = [
     (re.compile(r"撤销资料库 #(\d+)"), lambda m: f"Undid knowledge base #{m[1]}"),
 ]
 FRAGMENTS = {"读取失败：": "Read failed: ", "文字识别": "OCR", "尺寸线": "dimension line", "尺寸标注": "dimension",
+             "视觉模型": "Vision model", "看图判断": "judged from the picture", "OCR 也读到": "OCR agrees",
              "加入建议型号 ": "Added suggested model ",
              "（参考型号表，数值待核对规格书）": " (reference model table; values to be checked against the datasheet)"}
 _FRAGMENT_RE = re.compile("|".join(map(re.escape, sorted(FRAGMENTS, key=len, reverse=True))))
