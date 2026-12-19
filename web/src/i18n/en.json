@@ -1278,5 +1278,30 @@
       "chat_screenshot": "Chat screenshot",
       "other": "Other"
     }
+  },
+  "import3000": {
+    "title": "Move AV records from Project Platform (3000)",
+    "intro": "The \"AV design & cost\" section of Project Platform (3000) is hidden; its AV projects are moved here in one go. The 3000 database is opened read-only and nothing in 3000 changes. Each project becomes a project here with one proposal per LED / projection line; saved 05 configurations become inputs that must be confirmed in 02–04 before calculating; 01 usage answers are copied; drawings and pictures are copied and read as usual. Prices, costs and quotations are not moved. Projects whose name or number already exists here are unticked by default.",
+    "folder": "Project Platform data folder (the one with audax.db, e.g. D:\\audax-platform\\data)",
+    "read": "Read",
+    "none": "No AV projects in Project Platform.",
+    "project": "Project",
+    "lines": "Lines",
+    "inputs": "05 configuration",
+    "files": "Drawings / pictures",
+    "state": "Status",
+    "noLine": "no such line here yet, not moved",
+    "values": "values",
+    "draft": "draft",
+    "noConfig": "no configuration",
+    "exists": "already here, not moved by default",
+    "skip": "no line to move",
+    "ready": "ready",
+    "imported": "moved · {at} · {by}",
+    "run": "Move {n} ticked projects",
+    "running": "Moving…",
+    "note": "Each project is moved once. Moved values still need confirming.",
+    "done": "{n} projects moved.",
+    "missing": "No audax.db in this folder: enter the Project Platform data folder and click Read."
   }
 }
