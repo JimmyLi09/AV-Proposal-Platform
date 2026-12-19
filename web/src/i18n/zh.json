@@ -80,6 +80,49 @@
     "when": "当 {when}：",
     "why": "数字由来"
   },
+  "cases": {
+    "all": "全部状态",
+    "c": {
+      "cabinet": "箱体",
+      "client": "客户",
+      "data": "网线",
+      "kw": "kW",
+      "name": "项目",
+      "pitch": "点间距",
+      "power": "电源线",
+      "remarks": "备注",
+      "size": "尺寸 mm",
+      "sqm": "㎡",
+      "year": "年份"
+    },
+    "count": "显示 {n} 块屏（最多 300）",
+    "f": {
+      "area_max": "面积 ≤ ㎡",
+      "area_min": "面积 ≥ ㎡",
+      "pitch_max": "点间距 ≤",
+      "pitch_min": "点间距 ≥",
+      "q": "项目 / 客户 / 型号",
+      "status": "状态"
+    },
+    "fromPlatform": "平台",
+    "import": "导入统计表（xlsx）",
+    "imported": "共 {n} 块屏 · 来自 {file} · {by} · {at}",
+    "importing": "导入中…",
+    "intro": "重新导入会整份替换表里来的案例；方案批准后自动加的案例（标「平台」）不动。点间距从型号栏识别，箱体从备注识别。案例只作参考，数量照旧由规则算。",
+    "line": "业务线",
+    "mine": "本项目（规则算）",
+    "none": "还没有导入。导入公司《All the Project Links》统计表（LED 进行中、已完成两张工作表），每行一块屏。",
+    "search": "检索",
+    "similar": "相似的历史案例",
+    "similarIntro": "按面积、点间距、长宽比找历史案例里最像的屏。只作对照：套用只填建议的点间距，数量以规则为准。",
+    "status": {
+      "approved": "平台批准",
+      "completed": "已完成",
+      "ongoing": "进行中"
+    },
+    "title": "历史案例",
+    "usePitch": "套用 P{p}"
+  },
   "common": {
     "cancel": "取消",
     "change": "修改",

@@ -319,3 +319,36 @@ class AppSetting(Base):
     value: Mapped[dict] = mapped_column(JSON)
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class CaseRecord(Base):
+    """历史案例（CR-16）：一块屏一条。来源 sheet = 公司统计表导入（重新导入整份替换）；platform = 方案批准后自动加（CR-20）。"""
+    __tablename__ = "case_records"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_line: Mapped[str] = mapped_column(String(10), index=True)
+    source: Mapped[str] = mapped_column(String(10))
+    sheet: Mapped[str | None] = mapped_column(String(60))
+    status: Mapped[str | None] = mapped_column(String(20))  # ongoing / completed / approved
+    ref_no: Mapped[str | None] = mapped_column(String(60))
+    year: Mapped[int | None]
+    name: Mapped[str | None] = mapped_column(String(300))
+    client: Mapped[str | None] = mapped_column(String(300))
+    address: Mapped[str | None] = mapped_column(Text)
+    width_mm: Mapped[float | None]
+    height_mm: Mapped[float | None]
+    sqm: Mapped[float | None]
+    pitch: Mapped[float | None]
+    cabinet: Mapped[str | None] = mapped_column(String(100))
+    modules: Mapped[int | None]
+    kw: Mapped[float | None]
+    power_cable: Mapped[str | None] = mapped_column(String(100))
+    data_cable: Mapped[str | None] = mapped_column(String(100))
+    product: Mapped[str | None] = mapped_column(String(300))
+    remarks: Mapped[str | None] = mapped_column(Text)
+    proposal_id: Mapped[int | None] = mapped_column(ForeignKey("proposals.id"))
+    imported_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    imported_from: Mapped[str | None] = mapped_column(String(255))
+    imported_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    importer: Mapped[User | None] = relationship()

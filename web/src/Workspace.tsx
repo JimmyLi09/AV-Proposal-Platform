@@ -5,6 +5,7 @@ import { show as showValue } from "./Confirm";
 import MultiView, { MultiCalc } from "./Multi";
 import ProjectionDrawings from "./Projection";
 import Params from "./Params";
+import { SimilarCases } from "./Cases";
 import { isMulti } from "./Faces";
 import { LoadBudget, WiringDiagram } from "./Wiring";
 import { t } from "./i18n";
@@ -75,6 +76,7 @@ export default function DesignPage({ view, apply, onCabinet, onUse }: {
           <>
             <Recommendation view={view} onCabinet={onCabinet} onLibrary={() => post("upgrade", { parts: ["library"] })}
               onView={(v) => apply(Promise.resolve(v))} />
+            <SimilarCases view={view} onApply={(p) => { apply(p); }} step="05" />
             {view.proposal.line.features.includes("load_budget") && <LoadBudget view={view} onRules={() => post("upgrade", { parts: ["rules"] })} />}
             {view.drawing && <WiringDiagram view={view} drawing={view.drawing} />}
           </>

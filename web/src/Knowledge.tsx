@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { CaseLibrary } from "./Cases";
 import { api, KbHit, KbItem, KbOverview, KbProject, KbRecord, send, Similar, SimilarReason } from "./api";
 import { optionLabel } from "./Calc";
 import { conf } from "./Confirm";
@@ -240,6 +241,7 @@ export default function Knowledge() {
         ))}
       </div>
 
+      <CaseLibrary />
       <Unread />
       <Wordings />
 
