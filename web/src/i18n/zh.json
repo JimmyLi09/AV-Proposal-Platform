@@ -986,7 +986,9 @@
     "none": "没有没认出来的文件。",
     "project": "项目",
     "show": "看原文",
-    "title": "没认出来的文件"
+    "title": "没认出来的文件",
+    "toSample": "加进读图样本",
+    "added": "已加入样本库"
   },
   "usage": {
     "answer": "去 01 回答",
@@ -1181,5 +1183,49 @@
       "rec": "推荐"
     },
     "verdict": "结论"
+  },
+  "samples": {
+    "title": "读图样本",
+    "intro": "放一些有正确答案的图（CAD 截图、现场照片、效果图、手绘、扫描 PDF、聊天截图），平台每次升级（新版本、换视觉模型、识别写法库新版本）自动重跑一遍，看每种读法认对几张、有没有比上次变差。样本只用来检查读图，不进任何方案。",
+    "run": "立即重跑",
+    "running": "重跑中…",
+    "kind": "类型",
+    "add": "+ 上传样本",
+    "none": "还没有样本。可以上传，或在「没认出来的文件」里一键加进来。",
+    "file": "文件",
+    "save": "保存答案",
+    "remove": "删除",
+    "removeAsk": "删除样本「{name}」？（只删样本库里的副本，原件不动）",
+    "fromUnread": "来自没认出来的文件",
+    "skipped": "没跑",
+    "last": "上次重跑：{at} · {trigger} · 版本 {version} · 模型 {model}",
+    "noModel": "未启用",
+    "worse": "比上次变差：",
+    "worseLine": "{mode} {field} {before} → {now}（{files}）",
+    "f": {
+      "width_mm": "宽 mm",
+      "height_mm": "高 mm",
+      "pixel_pitch_mm": "点间距 mm"
+    },
+    "modes": {
+      "ocr": "只用 OCR",
+      "vision": "只用视觉模型",
+      "both": "两者合用"
+    },
+    "triggers": {
+      "manual": "手动",
+      "release": "新版本",
+      "vision": "换视觉模型",
+      "wordings": "写法库新版本"
+    },
+    "kinds": {
+      "cad_screenshot": "CAD 截图",
+      "site_photo": "现场照片",
+      "render": "效果图",
+      "sketch": "手绘",
+      "scan_pdf": "扫描 PDF",
+      "chat_screenshot": "聊天截图",
+      "other": "其他"
+    }
   }
 }

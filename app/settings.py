@@ -18,6 +18,7 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
 from .api import get_db, iso, require_user, user_out
+from .knowledge.samples import run_in_background
 from . import vision
 from .i18n import tr
 from .models import Revision, User, utcnow
@@ -137,13 +138,16 @@ class VisionIn(BaseModel):
 
 
 @router.put("/settings/vision")
-def set_vision(body: VisionIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def set_vision(body: VisionIn, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     """CR-14：视觉模型设置。地址只许本机 / 公司内网（图片不出内网）。"""
     try:
         s = vision.check(body.model_dump(), vision.get_settings(db))
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    before = vision.get_settings(db)
     vision.save_settings(db, s, user.id)
+    if (before["enabled"], before["model"]) != (s["enabled"], s["model"]) and s["enabled"]:
+        run_in_background(request.app.state, "vision")  # CR-19：换了模型 → 读图样本重跑
     return s
 
 

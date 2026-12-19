@@ -9,7 +9,7 @@ import copy
 import hashlib
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -83,7 +83,7 @@ class SaveIn(BaseModel):
 
 
 @router.post("/recognition/{line}", status_code=201)
-def save_wordings(line: str, body: SaveIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def save_wordings(line: str, body: SaveIn, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     if not lines.valid(line):
         raise HTTPException(404)
     base = latest(db, RecognitionVersion, line)
@@ -93,6 +93,8 @@ def save_wordings(line: str, body: SaveIn, user: User = Depends(require_user), d
                            reason=body.reason.strip(), created_by=user.id)
     db.add(v)
     db.commit()
+    from .knowledge.samples import run_in_background
+    run_in_background(request.app.state, "wordings")  # CR-19：写法库新版本 → 读图样本重跑
     return version_out(v)
 
 

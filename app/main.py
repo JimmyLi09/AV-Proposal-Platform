@@ -11,6 +11,7 @@ from . import annotate, api, flow, i18n, recognition, requirement_form, review, 
 from .db import make_engine, migrate
 from .knowledge import api as knowledge_api
 from .knowledge import cases as knowledge_cases
+from .knowledge import samples as knowledge_samples
 from .knowledge.scan import ensure_folders
 from .products import api as products_api
 from .rules import api as rules_api
@@ -69,7 +70,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     with app.state.Session() as db:
         for module in (rules_api, products_api, templates_api, recognition):
             module.ensure_seed(db)
-    for module in (api, rules_api, products_api, templates_api, workspace, review, annotate, flow, knowledge_api, knowledge_cases, settings,
+        knowledge_samples.on_release(db, app.state)  # CR-19：新版本第一次启动 → 读图样本重跑
+    for module in (api, rules_api, products_api, templates_api, workspace, review, annotate, flow, knowledge_api, knowledge_cases, knowledge_samples, settings,
                    server_import, requirement_form, unread, recognition):
         app.include_router(module.router, prefix="/api")
     if WEB_DIST.is_dir():
